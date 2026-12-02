@@ -98,12 +98,21 @@ const SPECTRUM_TABS: { id: SpectrumKind; zh: string; en: string; ico: string; co
 ]
 
 const CHART_FONTS: { value: string; zh: string; en: string }[] = [
-  { value: 'Arial, Helvetica, sans-serif', zh: 'Arial (论文常用)', en: 'Arial (Journal)' },
+  { value: 'Arial, Helvetica, sans-serif', zh: 'Arial (论文标准)', en: 'Arial (Journal)' },
   { value: '"Times New Roman", Times, Georgia, serif', zh: 'Times New Roman', en: 'Times New Roman' },
   { value: 'Calibri, "Segoe UI", system-ui, sans-serif', zh: 'Calibri / 无衬线', en: 'Calibri / Sans' },
   { value: 'Consolas, "Courier New", ui-monospace, monospace', zh: 'Consolas (等宽)', en: 'Consolas (Mono)' },
   { value: '"Microsoft YaHei", "PingFang SC", SimHei, sans-serif', zh: '微软雅黑 / 黑体', en: 'Microsoft YaHei' },
   { value: 'SimSun, "Songti SC", "Times New Roman", serif', zh: '宋体 (SimSun)', en: 'SimSun (Serif)' },
+]
+
+const CURVE_COLORS: { id: string; zh: string; en: string; color: string }[] = [
+  { id: 'black', zh: '经典黑 (Origin)', en: 'Classic Black', color: '#1f2937' },
+  { id: 'signed', zh: '正蓝负红 (CD/CPL)', en: 'Blue(+) / Red(-)', color: '#1d4ed8' },
+  { id: 'blue', zh: '深蓝', en: 'Navy Blue', color: '#1d4ed8' },
+  { id: 'red', zh: '深红', en: 'Crimson', color: '#b91c1c' },
+  { id: 'green', zh: '墨绿', en: 'Emerald', color: '#047857' },
+  { id: 'purple', zh: '深紫', en: 'Violet', color: '#6d28d9' },
 ]
 
 function downloadBlob(name: string, content: string, mime: string) {
@@ -126,27 +135,40 @@ function fmtSci(v: unknown): string {
   return n.toFixed(a >= 100 ? 1 : 3)
 }
 
-function niceTicks(min: number, max: number, count = 6): number[] {
-  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return [min]
+function niceTicksWithStep(min: number, max: number, count = 6): { ticks: number[]; minorTicks: number[]; step: number } {
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) {
+    return { ticks: [min], minorTicks: [], step: 1 }
+  }
   const rawStep = (max - min) / Math.max(1, count - 1)
   const pow = Math.pow(10, Math.floor(Math.log10(rawStep)))
   const norm = rawStep / pow
   const mult = norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10
   const step = mult * pow
-  const start = Math.ceil(min / step) * step
+  const eps = step * 1e-6
+  const start = Math.ceil((min - eps) / step) * step
   const ticks: number[] = []
-  for (let v = start; v <= max + step * 1e-6; v += step) {
+  for (let v = start; v <= max + eps; v += step) {
     ticks.push(Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(6)))
   }
-  return ticks
+  const half = step / 2
+  const minorTicks: number[] = []
+  const mStart = (ticks.length > 0 ? ticks[0] : start) - half
+  for (let v = mStart; v <= max + eps; v += step) {
+    if (v >= min - eps && v <= max + eps) {
+      minorTicks.push(Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(6)))
+    }
+  }
+  return { ticks, minorTicks, step }
 }
 
 function formatAxisTick(v: number): string {
   const a = Math.abs(v)
-  if (a === 0) return '0'
-  if (a >= 1e5 || (a > 0 && a < 1e-2)) return v.toExponential(1)
-  if (a >= 1000) return `${(v / 1000).toFixed(a % 1000 === 0 ? 0 : 1)}k`
-  return Number.isInteger(v) ? String(v) : v.toFixed(a < 10 ? 2 : 1)
+  let s: string
+  if (a === 0) s = '0'
+  else if (a >= 1e5 || (a > 0 && a < 1e-2)) s = v.toExponential(1)
+  else if (a >= 1000) s = `${(v / 1000).toFixed(a % 1000 === 0 ? 0 : 1)}k`
+  else s = Number.isInteger(v) ? String(v) : v.toFixed(a < 10 ? 2 : 1)
+  return s.replace('-', '−')
 }
 
 export function SpectraView() {
@@ -187,16 +209,21 @@ export function SpectraView() {
   const [gauge, setGauge] = useState<'velocity' | 'length'>('velocity')
   const [emitState, setEmitState] = useState<number>(1)
   const [refractiveIdx, setRefractiveIdx] = useState<number>(1.0)
-  const [showSticks, setShowSticks] = useState<boolean>(true)
-  const [showPeaks, setShowPeaks] = useState<boolean>(true)
-  const [chartWidth, setChartWidth] = useState<number>(880)
-  const [chartHeight, setChartHeight] = useState<number>(400)
+  const [showSticks, setShowSticks] = useState<boolean>(false)
+  const [showPeaks, setShowPeaks] = useState<boolean>(false)
+  const [showGrid, setShowGrid] = useState<boolean>(false)
+  const [showFill, setShowFill] = useState<boolean>(false)
+  const [showTitle, setShowTitle] = useState<boolean>(false)
+  const [chartWidth, setChartWidth] = useState<number>(680)
+  const [chartHeight, setChartHeight] = useState<number>(520)
   const [fitWidth, setFitWidth] = useState<boolean>(false)
   const [resizing, setResizing] = useState<boolean>(false)
   const [chartFontFamily, setChartFontFamily] = useState<string>(CHART_FONTS[0].value)
-  const [chartFontSize, setChartFontSize] = useState<number>(12)
-  const [chartFontWeight, setChartFontWeight] = useState<string>('600')
-  const [chartLineWidth, setChartLineWidth] = useState<number>(2.2)
+  const [chartFontSize, setChartFontSize] = useState<number>(16)
+  const [chartFontWeight, setChartFontWeight] = useState<string>('700')
+  const [chartLineWidth, setChartLineWidth] = useState<number>(2.0)
+  const [chartAxisWidth, setChartAxisWidth] = useState<number>(1.8)
+  const [curveColorMode, setCurveColorMode] = useState<string>('black')
 
   const [sim, setSim] = useState<SpectrumResult | null>(null)
   const [plotBusy, setPlotBusy] = useState(false)
@@ -500,37 +527,50 @@ export function SpectraView() {
   // -------------------- SVG Geometry Calculations --------------------
   const chart = useMemo(() => {
     if (!sim || sim.curve.length < 2) return null
-    const W = Math.max(360, Math.min(2000, Math.round(chartWidth || 880)))
-    const H = Math.max(240, Math.min(1200, Math.round(chartHeight || 400)))
-    const fs = Math.max(8, Math.min(28, Number(chartFontSize) || 12))
-    const lw = Math.max(0.6, Math.min(6.0, Number(chartLineWidth) || 2.2))
+    const W = Math.max(360, Math.min(2000, Math.round(chartWidth || 680)))
+    const H = Math.max(240, Math.min(1200, Math.round(chartHeight || 520)))
+    const fs = Math.max(8, Math.min(28, Number(chartFontSize) || 16))
+    const lw = Math.max(0.6, Math.min(6.0, Number(chartLineWidth) || 2.0))
+    const aw = Math.max(0.8, Math.min(5.0, Number(chartAxisWidth) || 1.8))
+    const tickFs = Math.max(8, Math.round(fs * 0.92))
+    const titleFs = Math.round(fs * 1.08)
     const pad = {
-      l: Math.round(44 + fs * 2.6),
-      r: showSticks ? Math.round(42 + fs * 2.4) : 28,
-      t: Math.round(18 + fs * 1.7),
-      b: Math.round(28 + fs * 2.1),
+      l: Math.round(44 + fs * 2.8),
+      r: showSticks ? Math.round(42 + fs * 2.8) : 20,
+      t: showTitle ? Math.round(18 + fs * 1.8) : 16,
+      b: Math.round(30 + fs * 2.4),
     }
     const pw = Math.max(120, W - pad.l - pad.r)
     const ph = Math.max(100, H - pad.t - pad.b)
-    const xTickCount = Math.max(4, Math.min(10, Math.round(pw / Math.max(85, fs * 7.5))))
-    const yTickCount = Math.max(4, Math.min(9, Math.round(ph / Math.max(44, fs * 4.2))))
+    const xTickCount = Math.max(4, Math.min(9, Math.round(pw / Math.max(80, tickFs * 5.8))))
+    const yTickCount = Math.max(4, Math.min(8, Math.round(ph / Math.max(52, tickFs * 4.2))))
 
     const xs = sim.curve.map((p) => p.x)
     const ys = sim.curve.map((p) => p.y)
     const xMin = sim.x_min
     const xMax = sim.x_max
 
+    // Snap Y bounds cleanly to half-step (major or minor tick) like Origin
     let yMin: number
     let yMax: number
     if (sim.signed) {
       const maxAbs = Math.max(1e-6, ...ys.map((y) => Math.abs(y)))
-      yMax = maxAbs * 1.18
-      yMin = -maxAbs * 1.18
+      const probe = niceTicksWithStep(-maxAbs * 1.12, maxAbs * 1.12, yTickCount)
+      const half = probe.step / 2
+      const lim = Math.ceil((maxAbs * 1.08) / half) * half
+      yMax = lim
+      yMin = -lim
     } else {
       const top = Math.max(1e-6, ...ys)
+      const targetTop = sim.kind === 'fluorescence' ? 105 : top * 1.12
+      const probe = niceTicksWithStep(0, targetTop, yTickCount)
+      const half = probe.step / 2
       yMin = 0
-      yMax = sim.kind === 'fluorescence' ? 112 : top * 1.15
+      yMax = Math.ceil(targetTop / half) * half
     }
+
+    const xAxis = niceTicksWithStep(xMin, xMax, xTickCount)
+    const yAxis = niceTicksWithStep(yMin, yMax, yTickCount)
 
     const sx = (x: number) => pad.l + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * pw
     const sy = (y: number) => pad.t + (1 - (y - yMin) / Math.max(1e-9, yMax - yMin)) * ph
@@ -540,13 +580,15 @@ export function SpectraView() {
     const linePath = `M ${pts.join(' L ')}`
     const areaPath = `M ${sx(xs[0]).toFixed(2)},${yZero.toFixed(2)} L ${pts.join(' L ')} L ${sx(xs[xs.length - 1]).toFixed(2)},${yZero.toFixed(2)} Z`
 
-    // Secondary right Y-axis for quantitative stick scale (R_vel/R_len or f), matching GaussView
+    // Secondary right Y-axis for quantitative stick scale (R_vel/R_len or f)
     const visibleSticks = sim.sticks.filter((s) => s.x >= xMin && s.x <= xMax)
     const rawStickMax = Math.max(1e-6, ...visibleSticks.map((s) => Math.abs(s.y || 0)))
-    const rMax = rawStickMax * 1.18
+    const rProbe = niceTicksWithStep(sim.signed ? -rawStickMax * 1.12 : 0, rawStickMax * 1.12, yTickCount)
+    const rHalf = rProbe.step / 2
+    const rMax = Math.ceil((rawStickMax * 1.08) / rHalf) * rHalf
     const rMin = sim.signed ? -rMax : 0
+    const rAxis = niceTicksWithStep(rMin, rMax, yTickCount)
     const syRight = (v: number) => pad.t + (1 - (v - rMin) / Math.max(1e-9, rMax - rMin)) * ph
-    const rTicks = niceTicks(rMin, rMax, yTickCount)
 
     const stickLines = visibleSticks.map((s) => ({
       ...s,
@@ -555,7 +597,7 @@ export function SpectraView() {
     }))
 
     // Peak annotations (avoid horizontal collisions)
-    const minPeakGap = Math.max(46, fs * 4.2)
+    const minPeakGap = Math.max(46, tickFs * 4.2)
     const labelPeaks: { x: number; y: number; px: number; py: number; sign: number }[] = []
     for (const pk of sim.peaks) {
       const px = sx(pk.x)
@@ -568,13 +610,17 @@ export function SpectraView() {
     }
 
     return {
-      W, H, fs, lw, pad, pw, ph, xMin, xMax, yMin, yMax, yZero,
-      sx, sy, syRight, rMin, rMax, rTicks,
+      W, H, fs, tickFs, titleFs, lw, aw, pad, pw, ph, xMin, xMax, yMin, yMax, yZero,
+      sx, sy, syRight, rMin, rMax,
+      rTicks: rAxis.ticks,
+      rMinorTicks: rAxis.minorTicks,
       linePath, areaPath, stickLines, labelPeaks,
-      xTicks: niceTicks(xMin, xMax, xTickCount),
-      yTicks: niceTicks(yMin, yMax, yTickCount),
+      xTicks: xAxis.ticks,
+      xMinorTicks: xAxis.minorTicks,
+      yTicks: yAxis.ticks,
+      yMinorTicks: yAxis.minorTicks,
     }
-  }, [sim, showSticks, chartWidth, chartHeight, chartFontSize, chartLineWidth])
+  }, [sim, showSticks, showTitle, chartWidth, chartHeight, chartFontSize, chartLineWidth, chartAxisWidth])
 
   const handleSvgMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!chart || !sim || !svgRef.current) return
@@ -591,8 +637,17 @@ export function SpectraView() {
 
   const hoverPt = hoverIdx !== null && sim ? sim.curve[hoverIdx] : null
   const activeTabMeta = SPECTRUM_TABS.find((t) => t.id === kind) || SPECTRUM_TABS[0]
+  const activeCurveColor = (CURVE_COLORS.find((c) => c.id === curveColorMode) || CURVE_COLORS[0]).color
   const activePreset = presets.find((p) => p.id === recKind)
   const unitLabel = xUnit === 'nm' ? 'nm' : xUnit === 'ev' ? 'eV' : 'cm⁻¹'
+  const yAxisTitle =
+    kind === 'uvvis'
+      ? 'ε (L·mol⁻¹·cm⁻¹)'
+      : kind === 'fluorescence'
+        ? 'Fluorescence Intensity (%)'
+        : kind === 'ecd'
+          ? 'Circular Dichroism Δε (L·mol⁻¹·cm⁻¹)'
+          : 'CPL ΔI (L·mol⁻¹·cm⁻¹)'
 
   const renderKpis = () => {
     if (!sim) return null
@@ -934,7 +989,19 @@ export function SpectraView() {
             </label>
             <label className="spec-check">
               <input type="checkbox" checked={showPeaks} onChange={(e) => setShowPeaks(e.target.checked)} />
-              <span>{tr('峰标注', 'Peak labels')}</span>
+              <span>{tr('峰标注', 'Peaks')}</span>
+            </label>
+            <label className="spec-check">
+              <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} />
+              <span>{tr('网格线', 'Grid')}</span>
+            </label>
+            <label className="spec-check">
+              <input type="checkbox" checked={showFill} onChange={(e) => setShowFill(e.target.checked)} />
+              <span>{tr('阴影', 'Fill')}</span>
+            </label>
+            <label className="spec-check">
+              <input type="checkbox" checked={showTitle} onChange={(e) => setShowTitle(e.target.checked)} />
+              <span>{tr('标题', 'Title')}</span>
             </label>
           </div>
 
@@ -1049,10 +1116,10 @@ export function SpectraView() {
                 <span className="muted" style={{ fontSize: 11 }}>px</span>
                 <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
                   {[
-                    { zh: '标准', en: 'Std', w: 880, h: 400 },
-                    { zh: '4:3 论文', en: '4:3 Paper', w: 760, h: 570 },
+                    { zh: 'Origin 论文', en: 'Origin', w: 680, h: 520 },
+                    { zh: '宽版', en: 'Wide', w: 880, h: 420 },
                     { zh: '方形', en: 'Square', w: 600, h: 600 },
-                    { zh: '宽屏', en: 'Wide', w: 1120, h: 420 },
+                    { zh: '超宽', en: 'Banner', w: 1120, h: 420 },
                   ].map((pr) => (
                     <button
                       key={pr.en}
@@ -1073,14 +1140,14 @@ export function SpectraView() {
               {/* Typography & stroke-weight bar */}
               <div className="spec-size-bar">
                 <span className="muted" style={{ fontSize: 11.5, fontWeight: 600 }}>
-                  🔤 {tr('字体与粗细:', 'Typography & Stroke:')}
+                  🔤 {tr('字体与线条:', 'Font & Lines:')}
                 </span>
                 <label className="spec-ctrl">
                   <span>{tr('字体', 'Font')}</span>
                   <select
                     value={chartFontFamily}
                     onChange={(e) => setChartFontFamily(e.target.value)}
-                    style={{ maxWidth: 165 }}
+                    style={{ maxWidth: 158 }}
                   >
                     {CHART_FONTS.map((f) => (
                       <option key={f.value} value={f.value}>{tr(f.zh, f.en)}</option>
@@ -1099,7 +1166,7 @@ export function SpectraView() {
                       const v = Number(e.target.value)
                       if (Number.isFinite(v)) setChartFontSize(Math.max(8, Math.min(28, Math.round(v))))
                     }}
-                    style={{ width: 56 }}
+                    style={{ width: 54 }}
                   />
                   <span className="muted" style={{ fontSize: 11 }}>px</span>
                 </label>
@@ -1113,8 +1180,8 @@ export function SpectraView() {
                     <option value="800">{tr('特粗 (800)', 'ExtraBold (800)')}</option>
                   </select>
                 </label>
-                <label className="spec-ctrl" title={tr('谱图曲线与坐标边框线条粗细', 'Spectrum curve & frame stroke width')}>
-                  <span>{tr('线宽', 'Line')}</span>
+                <label className="spec-ctrl" title={tr('光谱曲线线条粗细', 'Spectrum curve stroke width')}>
+                  <span>{tr('曲线', 'Curve')}</span>
                   <input
                     type="number"
                     min={0.6}
@@ -1125,9 +1192,31 @@ export function SpectraView() {
                       const v = Number(e.target.value)
                       if (Number.isFinite(v)) setChartLineWidth(Math.max(0.6, Math.min(6.0, Number(v.toFixed(1)))))
                     }}
-                    style={{ width: 58 }}
+                    style={{ width: 54 }}
                   />
-                  <span className="muted" style={{ fontSize: 11 }}>px</span>
+                </label>
+                <label className="spec-ctrl" title={tr('纯黑外框与刻度线粗细', 'Black box border & tick stroke width')}>
+                  <span>{tr('边框', 'Axis')}</span>
+                  <input
+                    type="number"
+                    min={0.8}
+                    max={5.0}
+                    step={0.2}
+                    value={chartAxisWidth}
+                    onChange={(e) => {
+                      const v = Number(e.target.value)
+                      if (Number.isFinite(v)) setChartAxisWidth(Math.max(0.8, Math.min(5.0, Number(v.toFixed(1)))))
+                    }}
+                    style={{ width: 54 }}
+                  />
+                </label>
+                <label className="spec-ctrl">
+                  <span>{tr('配色', 'Color')}</span>
+                  <select value={curveColorMode} onChange={(e) => setCurveColorMode(e.target.value)}>
+                    {CURVE_COLORS.map((c) => (
+                      <option key={c.id} value={c.id}>{tr(c.zh, c.en)}</option>
+                    ))}
+                  </select>
                 </label>
               </div>
 
@@ -1153,8 +1242,8 @@ export function SpectraView() {
                     >
                   <defs>
                     <linearGradient id="specFillMain" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={activeTabMeta.color} stopOpacity="0.26" />
-                      <stop offset="100%" stopColor={activeTabMeta.color} stopOpacity="0.02" />
+                      <stop offset="0%" stopColor={activeCurveColor} stopOpacity="0.22" />
+                      <stop offset="100%" stopColor={activeCurveColor} stopOpacity="0.02" />
                     </linearGradient>
                     <clipPath id="specClipPos">
                       <rect x={chart.pad.l} y={chart.pad.t} width={chart.pw} height={Math.max(0, chart.yZero - chart.pad.t)} />
@@ -1167,106 +1256,82 @@ export function SpectraView() {
                     </clipPath>
                   </defs>
 
-                  {/* Clean white plot background (for standalone SVG/PNG export) */}
+                  {/* Clean stark white plot background (Origin / journal publication style) */}
                   <rect x="0" y="0" width={chart.W} height={chart.H} fill="#ffffff" />
 
-                  {/* Chart title */}
-                  <text
-                    x={chart.pad.l}
-                    y={Math.round(chart.fs * 1.45 + 5)}
-                    fontSize={chart.fs + 1.5}
-                    fontWeight={Math.min(800, Number(chartFontWeight) + 100)}
-                    fill="#0f172a"
-                    fontFamily={chartFontFamily}
-                  >
-                    {`${sim.source_name || 'Spectrum'} — ${kind.toUpperCase()} (${lineshape}, HWHM ${(fwhmEv / 2).toFixed(3)} eV / σ ${(fwhmEv / (2 * Math.sqrt(Math.log(2)))).toFixed(3)} eV${shiftEv ? `, ΔE ${shiftEv > 0 ? '+' : ''}${shiftEv} eV` : ''})`}
-                  </text>
+                  {/* Optional chart title (OFF by default to match journal style) */}
+                  {showTitle && (
+                    <text
+                      x={chart.pad.l + chart.pw / 2}
+                      y={Math.round(chart.titleFs * 1.15 + 4)}
+                      textAnchor="middle"
+                      fontSize={chart.titleFs}
+                      fontWeight={chartFontWeight}
+                      fill="#000000"
+                      fontFamily={chartFontFamily}
+                    >
+                      {`${sim.source_name || 'Spectrum'} — ${kind.toUpperCase()} (HWHM ${(fwhmEv / 2).toFixed(3)} eV)`}
+                    </text>
+                  )}
 
-                  {/* Gridlines */}
-                  {chart.yTicks.map((t, i) => (
-                    <g key={`yg-${i}`}>
-                      <line
-                        x1={chart.pad.l}
-                        y1={chart.sy(t)}
-                        x2={chart.W - chart.pad.r}
-                        y2={chart.sy(t)}
-                        stroke={t === 0 ? '#64748b' : '#e2e8f0'}
-                        strokeWidth={t === 0 ? Math.max(1, chart.lw * 0.55) : 1}
-                        strokeDasharray={t === 0 ? undefined : '3,3'}
-                      />
-                      <text
-                        x={chart.pad.l - 8}
-                        y={chart.sy(t) + Math.round(chart.fs * 0.35)}
-                        textAnchor="end"
-                        fontSize={Math.max(8, chart.fs - 1)}
-                        fontWeight={chartFontWeight}
-                        fill="#475569"
-                        fontFamily={chartFontFamily}
-                      >
-                        {formatAxisTick(t)}
-                      </text>
-                    </g>
+                  {/* Optional background gridlines (OFF by default) */}
+                  {showGrid && chart.yTicks.map((t, i) => (
+                    <line
+                      key={`yg-${i}`}
+                      x1={chart.pad.l}
+                      y1={chart.sy(t)}
+                      x2={chart.W - chart.pad.r}
+                      y2={chart.sy(t)}
+                      stroke={t === 0 ? '#64748b' : '#e2e8f0'}
+                      strokeWidth={t === 0 ? 1 : 0.9}
+                      strokeDasharray={t === 0 ? undefined : '3,3'}
+                    />
                   ))}
-                  {chart.xTicks.map((t, i) => (
-                    <g key={`xg-${i}`}>
-                      <line
-                        x1={chart.sx(t)}
-                        y1={chart.pad.t}
-                        x2={chart.sx(t)}
-                        y2={chart.H - chart.pad.b}
-                        stroke="#f1f5f9"
-                        strokeWidth="1"
-                      />
-                      <line
-                        x1={chart.sx(t)}
-                        y1={chart.H - chart.pad.b}
-                        x2={chart.sx(t)}
-                        y2={chart.H - chart.pad.b + 5}
-                        stroke="#475569"
-                        strokeWidth={Math.max(1, chart.lw * 0.5)}
-                      />
-                      <text
-                        x={chart.sx(t)}
-                        y={chart.H - chart.pad.b + Math.round(chart.fs * 1.25 + 4)}
-                        textAnchor="middle"
-                        fontSize={Math.max(8, chart.fs - 1)}
-                        fontWeight={chartFontWeight}
-                        fill="#475569"
-                        fontFamily={chartFontFamily}
-                      >
-                        {formatAxisTick(t)}
-                      </text>
-                    </g>
+                  {showGrid && chart.xTicks.map((t, i) => (
+                    <line
+                      key={`xg-${i}`}
+                      x1={chart.sx(t)}
+                      y1={chart.pad.t}
+                      x2={chart.sx(t)}
+                      y2={chart.H - chart.pad.b}
+                      stroke="#e2e8f0"
+                      strokeWidth="0.9"
+                      strokeDasharray="3,3"
+                    />
                   ))}
 
-                  {/* Plot frame */}
-                  <rect
-                    x={chart.pad.l}
-                    y={chart.pad.t}
-                    width={chart.pw}
-                    height={chart.ph}
-                    fill="none"
-                    stroke="#64748b"
-                    strokeWidth={Math.max(1, chart.lw * 0.6)}
-                  />
+                  {/* Subtle y=0 baseline only when sticks are shown on a signed spectrum */}
+                  {!showGrid && sim.signed && showSticks && (
+                    <line
+                      x1={chart.pad.l}
+                      y1={chart.yZero}
+                      x2={chart.W - chart.pad.r}
+                      y2={chart.yZero}
+                      stroke="#94a3b8"
+                      strokeWidth="0.9"
+                    />
+                  )}
 
-                  {/* Shaded area under curve */}
+                  {/* Curve & optional shading / sticks clipped cleanly to plot box */}
                   <g clipPath="url(#specClipPlot)">
-                    {sim.signed ? (
-                      <>
-                        <path d={chart.areaPath} fill="#2563eb" fillOpacity="0.16" clipPath="url(#specClipPos)" />
-                        <path d={chart.areaPath} fill="#dc2626" fillOpacity="0.16" clipPath="url(#specClipNeg)" />
-                      </>
-                    ) : (
-                      <path d={chart.areaPath} fill="url(#specFillMain)" />
+                    {showFill && (
+                      sim.signed && curveColorMode === 'signed' ? (
+                        <>
+                          <path d={chart.areaPath} fill="#2563eb" fillOpacity="0.14" clipPath="url(#specClipPos)" />
+                          <path d={chart.areaPath} fill="#dc2626" fillOpacity="0.14" clipPath="url(#specClipNeg)" />
+                        </>
+                      ) : (
+                        <path d={chart.areaPath} fill="url(#specFillMain)" />
+                      )
                     )}
 
                     {/* Stick transitions */}
                     {showSticks && chart.stickLines.map((st) => {
                       const isSel = selectedState === st.state
-                      const col = sim.signed
-                        ? (st.y >= 0 ? '#2563eb' : '#dc2626')
-                        : '#94a3b8'
+                      const col =
+                        curveColorMode === 'signed' && sim.signed
+                          ? (st.y >= 0 ? '#2563eb' : '#dc2626')
+                          : '#475569'
                       return (
                         <g key={`st-${st.state}`} style={{ cursor: 'pointer' }} onClick={() => setSelectedState(isSel ? null : st.state)}>
                           <line
@@ -1274,42 +1339,39 @@ export function SpectraView() {
                             y1={chart.yZero}
                             x2={st.px}
                             y2={st.yEnd}
-                            stroke={isSel ? '#f59e0b' : col}
-                            strokeWidth={isSel ? Math.max(2.6, chart.lw * 1.3) : Math.max(1, chart.lw * 0.68)}
+                            stroke={isSel ? '#d97706' : col}
+                            strokeWidth={isSel ? Math.max(2.4, chart.lw * 1.25) : Math.max(1.1, chart.lw * 0.65)}
                             strokeOpacity={isSel ? 1 : 0.72}
-                          />
-                          <circle
-                            cx={st.px}
-                            cy={st.yEnd}
-                            r={isSel ? 4.5 : Math.max(2, chart.lw * 1.1)}
-                            fill={isSel ? '#f59e0b' : col}
                           />
                         </g>
                       )
                     })}
 
                     {/* Main broadened curve */}
-                    {sim.signed ? (
+                    {sim.signed && curveColorMode === 'signed' ? (
                       <>
-                        <path d={chart.linePath} fill="none" stroke="#2563eb" strokeWidth={chart.lw} clipPath="url(#specClipPos)" />
-                        <path d={chart.linePath} fill="none" stroke="#dc2626" strokeWidth={chart.lw} clipPath="url(#specClipNeg)" />
+                        <path d={chart.linePath} fill="none" stroke="#1d4ed8" strokeWidth={chart.lw} strokeLinejoin="round" strokeLinecap="round" clipPath="url(#specClipPos)" />
+                        <path d={chart.linePath} fill="none" stroke="#dc2626" strokeWidth={chart.lw} strokeLinejoin="round" strokeLinecap="round" clipPath="url(#specClipNeg)" />
                       </>
                     ) : (
-                      <path d={chart.linePath} fill="none" stroke={activeTabMeta.color} strokeWidth={chart.lw} />
+                      <path d={chart.linePath} fill="none" stroke={activeCurveColor} strokeWidth={chart.lw} strokeLinejoin="round" strokeLinecap="round" />
                     )}
                   </g>
 
-                  {/* Peak annotations */}
+                  {/* Peak annotations (optional) */}
                   {showPeaks && chart.labelPeaks.map((pk, i) => {
                     const isNeg = pk.sign < 0
-                    const col = sim.signed ? (isNeg ? '#dc2626' : '#1d4ed8') : activeTabMeta.color
-                    const peakFs = Math.max(8, chart.fs - 1.5)
+                    const col =
+                      curveColorMode === 'signed' && sim.signed
+                        ? (isNeg ? '#dc2626' : '#1d4ed8')
+                        : '#000000'
+                    const peakFs = Math.max(9, Math.round(chart.tickFs * 0.9))
                     const ty = isNeg
                       ? Math.min(chart.H - chart.pad.b - 4, pk.py + peakFs + 4)
                       : Math.max(chart.pad.t + peakFs, pk.py - 7)
                     return (
                       <g key={`pk-${i}`}>
-                        <circle cx={pk.px} cy={pk.py} r={Math.max(2.5, chart.lw * 1.25)} fill={col} />
+                        <circle cx={pk.px} cy={pk.py} r={Math.max(2.2, chart.lw * 1.15)} fill={col} />
                         <text
                           x={pk.px}
                           y={ty}
@@ -1324,6 +1386,94 @@ export function SpectraView() {
                       </g>
                     )
                   })}
+
+                  {/* Crisp pure-black 4-sided Origin box frame */}
+                  <rect
+                    x={chart.pad.l}
+                    y={chart.pad.t}
+                    width={chart.pw}
+                    height={chart.ph}
+                    fill="none"
+                    stroke="#000000"
+                    strokeWidth={chart.aw}
+                    shapeRendering="crispEdges"
+                  />
+
+                  {/* Left Y-axis outward minor & major ticks + pure-black bold labels */}
+                  {chart.yMinorTicks.map((mt, i) => (
+                    <line
+                      key={`ym-${i}`}
+                      x1={chart.pad.l}
+                      y1={chart.sy(mt)}
+                      x2={chart.pad.l - 4}
+                      y2={chart.sy(mt)}
+                      stroke="#000000"
+                      strokeWidth={Math.max(1, chart.aw * 0.85)}
+                      shapeRendering="crispEdges"
+                    />
+                  ))}
+                  {chart.yTicks.map((t, i) => (
+                    <g key={`yt-${i}`}>
+                      <line
+                        x1={chart.pad.l}
+                        y1={chart.sy(t)}
+                        x2={chart.pad.l - 7}
+                        y2={chart.sy(t)}
+                        stroke="#000000"
+                        strokeWidth={chart.aw}
+                        shapeRendering="crispEdges"
+                      />
+                      <text
+                        x={chart.pad.l - 11}
+                        y={chart.sy(t) + Math.round(chart.tickFs * 0.35)}
+                        textAnchor="end"
+                        fontSize={chart.tickFs}
+                        fontWeight={chartFontWeight}
+                        fill="#000000"
+                        fontFamily={chartFontFamily}
+                      >
+                        {formatAxisTick(t)}
+                      </text>
+                    </g>
+                  ))}
+
+                  {/* Bottom X-axis outward minor & major ticks + pure-black bold labels */}
+                  {chart.xMinorTicks.map((mt, i) => (
+                    <line
+                      key={`xm-${i}`}
+                      x1={chart.sx(mt)}
+                      y1={chart.H - chart.pad.b}
+                      x2={chart.sx(mt)}
+                      y2={chart.H - chart.pad.b + 4}
+                      stroke="#000000"
+                      strokeWidth={Math.max(1, chart.aw * 0.85)}
+                      shapeRendering="crispEdges"
+                    />
+                  ))}
+                  {chart.xTicks.map((t, i) => (
+                    <g key={`xt-${i}`}>
+                      <line
+                        x1={chart.sx(t)}
+                        y1={chart.H - chart.pad.b}
+                        x2={chart.sx(t)}
+                        y2={chart.H - chart.pad.b + 7}
+                        stroke="#000000"
+                        strokeWidth={chart.aw}
+                        shapeRendering="crispEdges"
+                      />
+                      <text
+                        x={chart.sx(t)}
+                        y={chart.H - chart.pad.b + Math.round(chart.tickFs * 1.15 + 10)}
+                        textAnchor="middle"
+                        fontSize={chart.tickFs}
+                        fontWeight={chartFontWeight}
+                        fill="#000000"
+                        fontFamily={chartFontFamily}
+                      >
+                        {formatAxisTick(t)}
+                      </text>
+                    </g>
+                  ))}
 
                   {/* Hover crosshair */}
                   {hoverPt && (
@@ -1342,61 +1492,74 @@ export function SpectraView() {
                         cy={chart.sy(hoverPt.y)}
                         r="4.5"
                         fill="#ffffff"
-                        stroke={activeTabMeta.color}
+                        stroke={activeCurveColor}
                         strokeWidth={chart.lw}
                       />
                     </g>
                   )}
 
-                  {/* Axis labels */}
+                  {/* Pure-black bold Origin axis labels */}
                   <text
                     x={chart.pad.l + chart.pw / 2}
-                    y={chart.H - Math.round(chart.fs * 0.45 + 4)}
+                    y={chart.H - Math.round(chart.fs * 0.35 + 4)}
                     textAnchor="middle"
-                    fontSize={chart.fs}
+                    fontSize={chart.titleFs}
                     fontWeight={chartFontWeight}
-                    fill="#1e293b"
+                    fill="#000000"
                     fontFamily={chartFontFamily}
                   >
                     {xUnit === 'nm'
-                      ? tr('波长 Wavelength (nm)', 'Wavelength (nm)')
+                      ? 'Wavelength (nm)'
                       : xUnit === 'ev'
-                        ? tr('激发能 Energy (eV)', 'Excitation Energy (eV)')
-                        : tr('波数 Wavenumber (cm⁻¹)', 'Wavenumber (cm⁻¹)')}
+                        ? 'Energy (eV)'
+                        : 'Wavenumber (cm⁻¹)'}
                   </text>
                   <text
-                    x={Math.round(chart.fs * 1.1 + 6)}
+                    x={Math.round(chart.titleFs * 1.05 + 6)}
                     y={chart.pad.t + chart.ph / 2}
                     textAnchor="middle"
-                    fontSize={chart.fs}
+                    fontSize={chart.titleFs}
                     fontWeight={chartFontWeight}
-                    fill="#1e293b"
+                    fill="#000000"
                     fontFamily={chartFontFamily}
-                    transform={`rotate(-90 ${Math.round(chart.fs * 1.1 + 6)} ${chart.pad.t + chart.ph / 2})`}
+                    transform={`rotate(-90 ${Math.round(chart.titleFs * 1.05 + 6)} ${chart.pad.t + chart.ph / 2})`}
                   >
-                    {sim.y_unit}
+                    {yAxisTitle}
                   </text>
 
-                  {/* Secondary Right Y-Axis for Stick Values (R_vel / R_len or f) */}
+                  {/* Secondary Right Y-Axis for Stick Values (pure-black outward ticks matching Origin) */}
                   {showSticks && (
                     <g>
+                      {chart.rMinorTicks.map((mt, i) => (
+                        <line
+                          key={`rym-${i}`}
+                          x1={chart.W - chart.pad.r}
+                          y1={chart.syRight(mt)}
+                          x2={chart.W - chart.pad.r + 4}
+                          y2={chart.syRight(mt)}
+                          stroke="#000000"
+                          strokeWidth={Math.max(1, chart.aw * 0.85)}
+                          shapeRendering="crispEdges"
+                        />
+                      ))}
                       {chart.rTicks.map((rt, i) => (
                         <g key={`ry-${i}`}>
                           <line
                             x1={chart.W - chart.pad.r}
                             y1={chart.syRight(rt)}
-                            x2={chart.W - chart.pad.r + 5}
+                            x2={chart.W - chart.pad.r + 7}
                             y2={chart.syRight(rt)}
-                            stroke="#475569"
-                            strokeWidth={Math.max(1, chart.lw * 0.5)}
+                            stroke="#000000"
+                            strokeWidth={chart.aw}
+                            shapeRendering="crispEdges"
                           />
                           <text
-                            x={chart.W - chart.pad.r + 8}
-                            y={chart.syRight(rt) + Math.round(chart.fs * 0.35)}
+                            x={chart.W - chart.pad.r + 11}
+                            y={chart.syRight(rt) + Math.round(chart.tickFs * 0.35)}
                             textAnchor="start"
-                            fontSize={Math.max(8, chart.fs - 1)}
+                            fontSize={chart.tickFs}
                             fontWeight={chartFontWeight}
-                            fill="#475569"
+                            fill="#000000"
                             fontFamily={chartFontFamily}
                           >
                             {formatAxisTick(rt)}
@@ -1404,14 +1567,14 @@ export function SpectraView() {
                         </g>
                       ))}
                       <text
-                        x={chart.W - Math.round(chart.fs * 1.05 + 4)}
+                        x={chart.W - Math.round(chart.titleFs * 1.0 + 4)}
                         y={chart.pad.t + chart.ph / 2}
                         textAnchor="middle"
-                        fontSize={chart.fs}
+                        fontSize={chart.titleFs}
                         fontWeight={chartFontWeight}
-                        fill="#334155"
+                        fill="#000000"
                         fontFamily={chartFontFamily}
-                        transform={`rotate(90 ${chart.W - Math.round(chart.fs * 1.05 + 4)} ${chart.pad.t + chart.ph / 2})`}
+                        transform={`rotate(90 ${chart.W - Math.round(chart.titleFs * 1.0 + 4)} ${chart.pad.t + chart.ph / 2})`}
                       >
                         {sim.signed
                           ? (gauge === 'velocity' ? 'R_vel (10⁻⁴⁰ cgs)' : 'R_len (10⁻⁴⁰ cgs)')
