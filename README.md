@@ -14,9 +14,10 @@ AI 对话驱动的 Gaussian 量化计算与分子信息学全流程 Web 平台�
 | **2 2D/3D 编辑** | Ketcher 2D 画板 + 3Dmol 3D 视图**双向同步**；一键插入常见官能团（`-OH / -NH₂ / -COOH / -CHO / -CN / -NO₂ / -OMe / -Ac / -Ph / -SH / -SO₃H / -N₂⁺ / 卤素`），原地更新构象不产生重复分子 |
 | **3 生成 gjf** | 规则推荐器 + AI 对话双轨推荐泛函 / 基组 / 色散 / SCRF 溶剂模型；实时校验 Gaussian 内置基组（自动规范化如 `def2-TZVP → Def2TZVP`）；支持从对话代码块一键「载入到编辑器」并手动编辑 |
 | **4 提交任务** | **本地执行**（原生 Windows G09W/G16W、WSL2 Interop、Linux `g16` 全支持；自动探测 CPU/RAM 推荐 `%nproc`/`%mem`，32 位 G09W 自动限 4 核 / 1500MB 与 link0 崩溃自动降配重试）+ **SSH 远程一键提交**（自动展开 `$HOME`、`nohup` + 轮询 + 远程 `formchk` + 回传 `.log`/`.fchk`）；完成后自动解析能量 / 能隙 / 偶极矩 / 虚频摘要，失败提取可读报错 |
-| **5 分子描述符** | **RDKit 2D/3D 结构描述符**（基本信息、理化/类药性、拓扑指数、3D 形状 Rg/PMI/NPR/PBF/vdW 体积 + 全量 ~217 项 2D）+ **Gaussian DFT 量化描述符**（SCF 能量、HOMO/LUMO/能隙、概念 DFT 反应性指数 $I, A, \chi, \mu, \eta, S, \omega, \omega^-, \omega^+$、偶极矩、极化率、热力学 ZPE/H/G/TS、虚频、TD-DFT 激发态、Mulliken/APT/Hirshfeld/CM5/NPA 原子电荷表）；支持**直接拖入 `.log/.out` 解析**及多分子/任务/SMILES **批量提取导出 CSV / JSON**（适合 Excel / QSAR / 机器学习） |
-| **6 结果作图** | HOMO/LUMO、ESP 等值面、NCI / IRI / IGM / IGMH；优先从 `.fchk` 头文件读取精确电子数与原子数；目录沙箱限制，驱动 Multiwfn + VMD 出图 |
-| **7 双语与模型自由** | 顶栏一键切换 **中文 / EN**（对话语言同步跟随）；内置 OpenAI / Anthropic / DeepSeek / 豆包 Ark / 本地 vLLM·Ollama / 自定义 OpenAI 兼容 / Mock 演示模式 |
+| **5 主客体计算 (xTB)** | **自动生成多套主客体猜测构型**（腔体轴向头进/尾进、极性氢键引导、端口/表面、均匀 SO(3) 采样 + RDKit 客体柔性构象），同步产出 `.xyz`、Gaussian `.gjf`（支持 `counterpoise=2` BSSE 分片段）与批处理脚本；内置 **L-Arg / D-Arg** 等手性客体快捷预设；支持 **GFN2-xTB / GFN1-xTB / GFN-FF + ALPB 溶剂**（本地 / WSL2 / SSH）、内置 RDKit 力场预筛、外部 xTB 输出导入解析，自动按能量排序、计算 $\Delta E$ / Boltzmann 权重 / 结合能 $\Delta E_{\text{bind}}$、**对映体对比 $\Delta\Delta E$** 并一键提取最优构型送入 DFT |
+| **6 分子描述符** | **RDKit 2D/3D 结构描述符**（基本信息、理化/类药性、拓扑指数、3D 形状 Rg/PMI/NPR/PBF/vdW 体积 + 全量 ~217 项 2D）+ **Gaussian DFT 量化描述符**（SCF 能量、HOMO/LUMO/能隙、概念 DFT 反应性指数 $I, A, \chi, \mu, \eta, S, \omega, \omega^-, \omega^+$、偶极矩、极化率、热力学 ZPE/H/G/TS、虚频、TD-DFT 激发态、Mulliken/APT/Hirshfeld/CM5/NPA 原子电荷表）；支持**直接拖入 `.log/.out` 解析**及多分子/任务/SMILES **批量提取导出 CSV / JSON**（适合 Excel / QSAR / 机器学习） |
+| **7 结果作图** | HOMO/LUMO、ESP 等值面、NCI / IRI / IGM / IGMH；优先从 `.fchk` 头文件读取精确电子数与原子数；目录沙箱限制，驱动 Multiwfn + VMD 出图 |
+| **8 双语与模型自由** | 顶栏一键切换 **中文 / EN**（对话语言同步跟随）；内置 OpenAI / Anthropic / DeepSeek / 豆包 Ark / 本地 vLLM·Ollama / 自定义 OpenAI 兼容 / Mock 演示模式 |
 
 ---
 
@@ -143,7 +144,19 @@ curl -X POST http://127.0.0.1:8000/api/descriptors/export \
   -o descriptors.csv
 ```
 
-### 5. 波函数可视化作图（📊 作图）
+### 5. 主客体络合计算与 xTB 构型筛选（🤝 主客体）
+适合超分子识别与手性识别体系（例如 **S-TM + L-Arg** vs **S-TM + D-Arg**）：
+1. 在左侧 **「🤝 主客体」** 中选择主体分子（Host）与客体分子（Guest，可直接点击工具栏快捷导入 `L-Arg` / `D-Arg` 中性、两性离子或 +1 生理质子化构型）。
+2. 设置猜测构型数 `N`（默认 12）、初始摆放模式（自动融合腔体包结、极性氢键接触、端口表面与均匀 SO(3) 旋转）、客体柔性构象数与 xTB 参数（`GFN2-xTB` / `GFN1-xTB` / `GFN-FF` + `ALPB` 隐式溶剂）。
+3. 支持四种工作方式：
+   - **本地 / WSL2 一键运行 xTB**：在「⚙️ 设置」配置 `xtb` 路径（Windows 调用 WSL2 填 `wsl:xtb`）后自动逐构型优化并实时更新排名；
+   - **SSH 远程集群运行 xTB**：选择已配置的 SSH 节点自动上传并拉回 `xtbopt.xyz` / `xtb.out`；
+   - **内置 RDKit 力场快速预筛（MMFF94s/UFF）**：无需安装 xTB 即可离线完成预优化与排序；
+   - **下载 ZIP 脚本包 + 导入外部 xTB 输出**：下载全部 `.xyz` / `.gjf` 与 `run_xtb_all.sh` 在超算跑完后，多选上传 `xtbopt.xyz` / `xtb.out` 自动解析排序。
+4. 自动按能量排序、去重、计算相对能 $\Delta E$、Boltzmann 分布与结合能 $\Delta E_{\text{bind}}$，点击 **「⭐ 提取最优构型去建模/gjf」** 直接将最优构型送入 Gaussian DFT 优化或 IGMH 作图。
+5. 切换到 **「手性对映体 / 体系对比 (ΔΔE)」** 标签，选择两组筛选结果（如 `S-TM + L-Arg` 与 `S-TM + D-Arg`），一键计算结合能差 $\Delta\Delta E$ 与 298 K 理论手性选择性比值。
+
+### 6. 波函数可视化作图（📊 作图）
 进入左侧 **「📊 作图」** → 选择作图类型（HOMO / LUMO / ESP / NCI / IRI / IGM / IGMH）与带 `.fchk` 的成功任务 → 可按需微调 Multiwfn 命令序列与 VMD 渲染脚本 → 点击 **「运行作图」**，结果图片与完整日志将直接显示在页面中。
 
 ---

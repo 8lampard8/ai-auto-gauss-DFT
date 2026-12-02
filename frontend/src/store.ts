@@ -12,7 +12,7 @@ const INITIAL_LANG = loadInitialLang()
 
 export type Health = 'unknown' | 'ok' | 'down'
 export type RightTab = 'chat' | 'jobs'
-export type ViewName = 'modeling' | 'editor' | 'chat' | 'jobs' | 'descriptors' | 'plot' | 'settings'
+export type ViewName = 'modeling' | 'editor' | 'chat' | 'jobs' | 'host_guest' | 'descriptors' | 'plot' | 'settings'
 export type DescriptorTarget = { kind: 'molecule' | 'job'; id: string } | null
 
 interface AppState {

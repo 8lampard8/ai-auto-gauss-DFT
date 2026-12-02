@@ -24,6 +24,7 @@ export interface Settings {
   gaussian_path: string
   multiwfn_path: string
   vmd_path: string
+  xtb_path?: string
   active_provider_id: string
   active_model: string
   providers: ProviderConfig[]
@@ -257,4 +258,114 @@ export interface BatchDescriptorResult {
   rows: Record<string, string | number | boolean | null>[]
   count: number
   errors: { source: string; error: string }[]
+}
+
+export interface GuestPreset {
+  id: string
+  name: string
+  label_zh: string
+  label_en: string
+  smiles: string
+  charge: number
+  multiplicity: number
+  group: string
+}
+
+export interface HostGuestPose {
+  pose_id: string
+  index: number
+  rank?: number | null
+  strategy: string
+  guest_conf_idx: number
+  min_inter_dist: number | null
+  center_dist: number | null
+  status: string
+  energy_eh: number | null
+  rel_kcal: number | null
+  rel_kj: number | null
+  binding_kcal: number | null
+  boltzmann_pct: number | null
+  homo_lumo_gap_ev: number | null
+  dipole_debye: number | null
+  gnorm: number | null
+  converged: boolean | null
+  is_duplicate: boolean
+  xyz_initial: string
+  xyz_opt: string
+  gjf: string
+  out_tail: string
+  error: string
+}
+
+export interface HostGuestRunSummary {
+  id: string
+  label: string
+  host_id: string
+  host_name: string
+  guest_id: string
+  guest_name: string
+  status: string
+  engine: string
+  method: string
+  solvent: string
+  n_poses: number
+  completed: number
+  best_pose_id: string
+  best_energy_eh: number | null
+  best_binding_kcal: number | null
+  energy_unit: string
+  created_at: string
+  updated_at: string
+  message: string
+  error: string
+}
+
+export interface HostGuestRun extends HostGuestRunSummary {
+  n_host_atoms: number
+  n_guest_atoms: number
+  host_charge: number
+  host_mult: number
+  guest_charge: number
+  guest_mult: number
+  charge: number
+  multiplicity: number
+  opt_level: string
+  threads: number
+  calc_binding: boolean
+  mode: string
+  min_clearance: number
+  host_energy_eh: number | null
+  guest_energy_eh: number | null
+  cavity?: { has_cavity: boolean; center_clearance: number; radius_max: number; spans: number[] }
+  poses: HostGuestPose[]
+}
+
+export interface HostGuestCompareStats {
+  id: string
+  label: string
+  host_name: string
+  guest_name: string
+  method: string
+  solvent: string
+  energy_unit: string
+  best_pose_id: string
+  best_energy: number | null
+  boltz_avg_energy: number | null
+  best_binding_kcal: number | null
+  host_energy: number | null
+  guest_energy: number | null
+  n_succeeded: number
+  n_poses: number
+}
+
+export interface HostGuestCompareResult {
+  run_a: HostGuestCompareStats
+  run_b: HostGuestCompareStats
+  dd_total_kcal: number | null
+  dd_total_kj: number | null
+  dd_binding_kcal: number | null
+  dd_binding_kj: number | null
+  preferred: '' | 'A' | 'B' | 'tie'
+  selectivity_ratio_298k: number | null
+  warnings: string[]
 }

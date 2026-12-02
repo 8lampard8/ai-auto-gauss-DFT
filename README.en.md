@@ -14,9 +14,10 @@ An AI-conversation-driven web platform for the full Gaussian quantum-chemistry a
 | **2 2D/3D Editor** | Ketcher 2D canvas + 3Dmol 3D view with **bi-directional sync** and one-click functional group insertion (`-OH / -NH₂ / -COOH / -CHO / -CN / -NO₂ / -OMe / -Ac / -Ph / -SH / -SO₃H / -N₂⁺ / halides`); updates in place without duplicating molecules. |
 | **3 `.gjf` Generator** | Dual-track rule recommender + AI assistant for functionals, basis sets, dispersion, and SCRF solvation; live Gaussian basis-set validation & canonicalization (`def2-TZVP → Def2TZVP`); one-click *"Load in Editor"* from AI chat code blocks. |
 | **4 Job Submission** | **Local execution** (native Windows G09W/G16W, WSL2 interop, and Linux `g16`; auto-probes CPU/RAM for `%nproc`/`%mem`; automatic 32-bit G09W 4-core/1500MB capping and link0-crash retry) + **SSH remote submission** (`$HOME` expansion, `nohup` + polling + remote `formchk` + `.log`/`.fchk` retrieval); auto-parses summary badges (`E`, `Gap`, `μ`, `G`, `Nimag`) and actionable error diagnostics. |
-| **5 Molecular Descriptors** | **RDKit 2D/3D descriptors** (basic, physicochemical/drug-likeness, topological indices, 3D shape Rg/PMI/NPR/PBF/vdW volume, plus all ~217 2D descriptors) + **Gaussian DFT quantum descriptors** (SCF energy, HOMO/LUMO/gap, conceptual DFT indices $I, A, \chi, \mu, \eta, S, \omega, \omega^-, \omega^+$, dipole, polarizability, thermochemistry ZPE/H/G/TS, imaginary frequencies, TD-DFT excited states, and Mulliken/APT/Hirshfeld/CM5/NPA atomic charge tables). Supports **direct `.log/.out` upload** and **batch QSAR/ML CSV/JSON export**. |
-| **6 Result Plotting** | HOMO/LUMO, ESP isosurfaces, NCI / IRI / IGM / IGMH; reads exact atom/electron counts from `.fchk` headers; directory-sandboxed Multiwfn + VMD rendering. |
-| **7 Bilingual & Model Freedom** | Top-bar **`中文 | EN`** toggle (persisted in `localStorage`, synced with AI chat language); supports OpenAI, Anthropic, DeepSeek, Doubao Ark, local vLLM/Ollama, any OpenAI-compatible API, and offline Mock mode. |
+| **5 Host-Guest (xTB)** | **Automated multi-guess complex generator** (cavity head-in/tail-in, polar H-bond guided, portal/face, uniform SO(3) + flexible guest conformers) emitting `.xyz`, Gaussian `.gjf` (with optional `counterpoise=2` BSSE fragments), and batch scripts; built-in **L-Arg / D-Arg** chiral guest presets; runs **GFN2-xTB / GFN1-xTB / GFN-FF + ALPB** (local/WSL2/SSH), built-in RDKit FF pre-screening, or external xTB output import; ranks energies, computes $\Delta E$ / Boltzmann weights / $\Delta E_{\text{bind}}$, **enantiomer selectivity $\Delta\Delta E$**, and extracts the optimal conformer to Modeling/DFT. |
+| **6 Molecular Descriptors** | **RDKit 2D/3D descriptors** (basic, physicochemical/drug-likeness, topological indices, 3D shape Rg/PMI/NPR/PBF/vdW volume, plus all ~217 2D descriptors) + **Gaussian DFT quantum descriptors** (SCF energy, HOMO/LUMO/gap, conceptual DFT indices $I, A, \chi, \mu, \eta, S, \omega, \omega^-, \omega^+$, dipole, polarizability, thermochemistry ZPE/H/G/TS, imaginary frequencies, TD-DFT excited states, and Mulliken/APT/Hirshfeld/CM5/NPA atomic charge tables). Supports **direct `.log/.out` upload** and **batch QSAR/ML CSV/JSON export**. |
+| **7 Result Plotting** | HOMO/LUMO, ESP isosurfaces, NCI / IRI / IGM / IGMH; reads exact atom/electron counts from `.fchk` headers; directory-sandboxed Multiwfn + VMD rendering. |
+| **8 Bilingual & Model Freedom** | Top-bar **`中文 | EN`** toggle (persisted in `localStorage`, synced with AI chat language); supports OpenAI, Anthropic, DeepSeek, Doubao Ark, local vLLM/Ollama, any OpenAI-compatible API, and offline Mock mode. |
 
 ---
 
@@ -136,7 +137,14 @@ curl -X POST http://127.0.0.1:8000/api/descriptors/export \
   -o descriptors.csv
 ```
 
-### 5. Wavefunction Plotting (📊 Plot)
+### 5. Host-Guest Complexation & xTB Screening (🤝 Host-Guest)
+Ideal for supramolecular & chiral recognition studies (e.g. **S-TM + L-Arg** vs **S-TM + D-Arg**):
+1. Open **🤝 Host-Guest**, pick a Host molecule and a Guest molecule (or import `L-Arg` / `D-Arg` neutral, zwitterion, or +1 presets in one click).
+2. Configure the number of guesses `N`, placement mode (auto cavity + polar H-bond + face/surface + SO(3)), guest conformers, and xTB level (`GFN2-xTB` / `GFN1-xTB` / `GFN-FF` + `ALPB` solvent).
+3. Run via **Local / WSL2 xTB** (configure `xtb_path` in Settings, e.g. `wsl:xtb`), **Remote SSH xTB**, built-in offline **RDKit FF (MMFF94s/UFF)** pre-screening, or download the **ZIP bundle** (`run_xtb_all.sh` + `.xyz` + `.gjf`) for HPC and re-upload `xtbopt.xyz` / `xtb.out` outputs.
+4. Inspect live 3D poses, ranked energies ($\Delta E$, Boltzmann populations, $\Delta E_{\text{bind}}$), click **Extract Best → Modeling/gjf** to refine with Gaussian DFT / IGMH, or open the **Enantiomer / Pair Compare (ΔΔE)** tab to quantify chiral selectivity.
+
+### 6. Wavefunction Plotting (📊 Plot)
 Open **📊 Plot** → select a recipe (HOMO / LUMO / ESP / NCI / IRI / IGM / IGMH) and a succeeded job with `.fchk` → customize Multiwfn / VMD scripts if desired → click **Run Plot** to render and inspect images and logs inline.
 
 ---

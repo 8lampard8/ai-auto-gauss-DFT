@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from . import __version__
 from .config import FRONTEND_DIST
 from .exec.local_runner import reconcile_orphaned_jobs
-from .routers import chat, descriptors, gjf, jobs, models, molecules, system, visualize
+from .routers import chat, descriptors, gjf, host_guest, jobs, models, molecules, system, visualize
 
 
 @asynccontextmanager
@@ -41,7 +41,7 @@ app.add_middleware(
 )
 
 API_PREFIX = "/api"
-for r in (system, models, chat, molecules, descriptors, gjf, jobs, visualize):
+for r in (system, models, chat, molecules, descriptors, host_guest, gjf, jobs, visualize):
     app.include_router(r.router, prefix=API_PREFIX)
 
 

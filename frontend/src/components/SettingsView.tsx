@@ -16,7 +16,7 @@ export function SettingsView() {
   const [modelsText, setModelsText] = useState('')
   const [test, setTest] = useState<{ id: string; ok: boolean; msg: string } | null>(null)
   const [err, setErr] = useState('')
-  const [paths, setPaths] = useState({ gaussian_path: '', multiwfn_path: '', vmd_path: '' })
+  const [paths, setPaths] = useState({ gaussian_path: '', multiwfn_path: '', vmd_path: '', xtb_path: '' })
   const [pathsSaved, setPathsSaved] = useState(false)
 
   useEffect(() => {
@@ -24,7 +24,14 @@ export function SettingsView() {
     setForm(EMPTY); setEditing(false); setModelsText(''); setErr(''); setTest(null); setPathsSaved(false)
   }, [refresh])
   useEffect(() => {
-    if (settings) setPaths({ gaussian_path: settings.gaussian_path, multiwfn_path: settings.multiwfn_path, vmd_path: settings.vmd_path })
+    if (settings) {
+      setPaths({
+        gaussian_path: settings.gaussian_path,
+        multiwfn_path: settings.multiwfn_path,
+        vmd_path: settings.vmd_path,
+        xtb_path: settings.xtb_path || '',
+      })
+    }
   }, [settings])
 
   const edit = (p: ProviderConfig) => { setForm({ ...p }); setEditing(true); setModelsText(p.models.join('\n')); setErr(''); setTest(null) }
@@ -123,6 +130,7 @@ export function SettingsView() {
             <label className="field"><span className="lbl">Gaussian (g16 / g09w.exe)</span><input value={paths.gaussian_path} onChange={(e) => setPaths({ ...paths, gaussian_path: e.target.value })} placeholder="D:\gauss\G09W\g09w.exe" /></label>
             <label className="field"><span className="lbl">Multiwfn</span><input value={paths.multiwfn_path} onChange={(e) => setPaths({ ...paths, multiwfn_path: e.target.value })} placeholder="D:\Multiwfn...\Multiwfn.exe" /></label>
             <label className="field"><span className="lbl">VMD</span><input value={paths.vmd_path} onChange={(e) => setPaths({ ...paths, vmd_path: e.target.value })} placeholder="D:\VMD\vmd.exe" /></label>
+            <label className="field"><span className="lbl">xTB (GFN2-xTB / WSL)</span><input value={paths.xtb_path} onChange={(e) => setPaths({ ...paths, xtb_path: e.target.value })} placeholder="xtb / wsl:xtb / /opt/xtb/bin/xtb" /></label>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
             <button onClick={savePaths}>{tr('保存路径', 'Save Paths')}</button>

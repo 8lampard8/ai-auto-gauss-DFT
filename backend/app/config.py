@@ -16,6 +16,7 @@ DATA_DIR = Path(os.environ.get("AAGD_DATA_DIR", ROOT / "data"))
 UPLOADS_DIR = DATA_DIR / "uploads"
 JOBS_DIR = DATA_DIR / "jobs"
 PLOTS_DIR = DATA_DIR / "plots"
+HOST_GUEST_DIR = DATA_DIR / "host_guest"
 DB_PATH = DATA_DIR / "app.db"
 SETTINGS_PATH = DATA_DIR / "settings.json"
 
@@ -28,6 +29,7 @@ DEFAULT_SETTINGS: dict = {
     "gaussian_path": "",          # e.g. /opt/g16/g16 or D:\gauss\G09W\g09w.exe
     "multiwfn_path": "",          # e.g. /opt/Multiwfn/Multiwfn
     "vmd_path": "",               # e.g. /usr/local/bin/vmd or D:\VMD\vmd.exe
+    "xtb_path": "",               # e.g. xtb, wsl:xtb, or /opt/xtb/bin/xtb
     "active_provider_id": "mock", # provider id used for chat when none pinned
     "active_model": "",           # model id within the active provider
     "providers": [],              # list of provider configs (see ai.provider)
@@ -41,7 +43,7 @@ LOCAL_MEM_FRACTION = 0.70        # cap %mem at this fraction of total RAM
 
 def ensure_dirs() -> None:
     """Create the data sub-tree if missing (idempotent)."""
-    for d in (DATA_DIR, UPLOADS_DIR, JOBS_DIR, PLOTS_DIR):
+    for d in (DATA_DIR, UPLOADS_DIR, JOBS_DIR, PLOTS_DIR, HOST_GUEST_DIR):
         d.mkdir(parents=True, exist_ok=True)
 
 

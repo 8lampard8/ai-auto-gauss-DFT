@@ -4,6 +4,7 @@ import { useT } from '../i18n'
 import { ModelingView } from './ModelingView'
 import { ChatView } from './ChatView'
 import { JobsView } from './JobsView'
+import { HostGuestView } from './HostGuestView'
 import { DescriptorsView } from './DescriptorsView'
 import { PlotView } from './PlotView'
 import { SettingsView } from './SettingsView'
@@ -27,6 +28,7 @@ export function Workspace() {
         )}
         {view === 'chat' && <ChatView />}
         {view === 'jobs' && <JobsView />}
+        {view === 'host_guest' && <HostGuestView />}
         {view === 'descriptors' && <DescriptorsView />}
         {view === 'plot' && <PlotView />}
         {view === 'settings' && <SettingsView />}

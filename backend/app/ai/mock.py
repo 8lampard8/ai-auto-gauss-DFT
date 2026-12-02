@@ -67,6 +67,13 @@ _REPLIES = [
         "ESP 映射到 vdW 表面(BWR 配色)。详见 .A.13。",
     ),
     (
+        {"主客体", "host", "guest", "xtb", "gfn2", "arg", "精氨酸", "络合", "结合能"},
+        "主客体多构型筛选与 xTB 模拟已集成在左侧「🤝 主客体」页面:\n"
+        "1) 选择主体(如 S-TM)与客体(内置 L-Arg / D-Arg 中性·两性离子·+1 快捷预设),自动生成多套包结/极性氢键/端口/表面猜测构型(.xyz 与 .gjf);\n"
+        "2) 一键调用 xTB(GFN2-xTB / GFN1-xTB / GFN-FF + ALPB 溶剂,支持本地/WSL/SSH),或使用内置 RDKit 力场预筛,或导入集群 xTB 输出文件;\n"
+        "3) 自动按能量排序、计算相对能 ΔE、Boltzmann 权重与结合能 ΔE_bind,支持两组对映体(如 S-TM+L-Arg vs S-TM+D-Arg)对比 ΔΔE,并一键提取最优构型送入 Gaussian DFT 优化或 IGMH 作图。",
+    ),
+    (
         {"描述符", "descriptor", "qsar", "logp", "tpsa", "概念dft", "硬度", "亲电"},
         "分子描述符提取已集成在左侧「描述符」页面:\n"
         "• 结构描述符 (RDKit): 分子式、分子量、logP、TPSA、HBD/HBA、QED、Lipinski 规则、拓扑指数、3D 形状(Rg/PMI/NPR/PBF/vdW 体积)及全部 ~217 项 2D 描述符。\n"

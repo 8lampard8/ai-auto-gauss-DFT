@@ -38,6 +38,17 @@ COMMON_NAMES: dict[str, str] = {
     "glucose": "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O", "葡萄糖": "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O",
     "pyridine": "c1ccncc1", "吡啶": "c1ccncc1",
     "naphthalene": "c1ccc2ccccc2c1", "萘": "c1ccc2ccccc2c1",
+    # Chiral amino acids (verified CIP: L-Arg = 2S, D-Arg = 2R)
+    "l-arg": "N=C(N)NCCC[C@H](N)C(=O)O",
+    "l-arginine": "N=C(N)NCCC[C@H](N)C(=O)O",
+    "l-精氨酸": "N=C(N)NCCC[C@H](N)C(=O)O",
+    "d-arg": "N=C(N)NCCC[C@@H](N)C(=O)O",
+    "d-arginine": "N=C(N)NCCC[C@@H](N)C(=O)O",
+    "d-精氨酸": "N=C(N)NCCC[C@@H](N)C(=O)O",
+    "l-trp": "N[C@@H](Cc1c[nH]c2ccccc12)C(=O)O",
+    "d-trp": "N[C@H](Cc1c[nH]c2ccccc12)C(=O)O",
+    "l-phe": "N[C@@H](Cc1ccccc1)C(=O)O",
+    "d-phe": "N[C@H](Cc1ccccc1)C(=O)O",
     # Fullerene is a class; default to C60 (buckminsterfullerene). PubChem
     # doesn't recognise the Chinese name "富勒烯" or the class name "fullerene",
     # so map all common variants directly to the C60 SMILES.

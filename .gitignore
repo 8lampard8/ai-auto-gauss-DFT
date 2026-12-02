@@ -14,6 +14,7 @@ data/settings.json
 data/uploads/*
 data/jobs/*
 data/plots/*
+data/host_guest/*
 !data/.gitkeep
 
 .DS_Store

@@ -7,6 +7,7 @@ const TITLES: Record<string, [string, string]> = {
   editor: ['2D/3D 分子编辑', '2D/3D Molecule Editor'],
   chat: ['AI 对话', 'AI Chat'],
   jobs: ['计算任务', 'Compute Jobs'],
+  host_guest: ['主客体计算 (xTB)', 'Host-Guest Screening (xTB)'],
   descriptors: ['分子描述符', 'Molecular Descriptors'],
   plot: ['结果作图', 'Result Plotting'],
   settings: ['设置', 'Settings'],

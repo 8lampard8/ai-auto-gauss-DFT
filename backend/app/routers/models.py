@@ -77,6 +77,7 @@ class PathsInput(BaseModel):
     gaussian_path: str | None = None
     multiwfn_path: str | None = None
     vmd_path: str | None = None
+    xtb_path: str | None = None
 
 
 @router.get("/models/providers")
@@ -153,6 +154,8 @@ def set_paths(p: PathsInput) -> dict:
         s["multiwfn_path"] = p.multiwfn_path
     if p.vmd_path is not None:
         s["vmd_path"] = p.vmd_path
+    if p.xtb_path is not None:
+        s["xtb_path"] = p.xtb_path
     save(s)
     return public_view()
 

@@ -67,6 +67,7 @@ def public_view() -> dict:
         "gaussian_path": s.get("gaussian_path", ""),
         "multiwfn_path": s.get("multiwfn_path", ""),
         "vmd_path": s.get("vmd_path", ""),
+        "xtb_path": s.get("xtb_path", ""),
         "active_provider_id": s.get("active_provider_id", "mock"),
         "active_model": s.get("active_model", ""),
         "providers": _mask_secrets(s.get("providers", [])),
