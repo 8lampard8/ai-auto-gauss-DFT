@@ -5,6 +5,7 @@ import { ModelingView } from './ModelingView'
 import { ChatView } from './ChatView'
 import { JobsView } from './JobsView'
 import { HostGuestView } from './HostGuestView'
+import { SpectraView } from './SpectraView'
 import { DescriptorsView } from './DescriptorsView'
 import { PlotView } from './PlotView'
 import { SettingsView } from './SettingsView'
@@ -19,7 +20,7 @@ export function Workspace() {
   const { tr } = useT()
   return (
     <div className="workspace" style={{ display: 'flex' }}>
-      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+      <div style={{ flex: 1, minHeight: 0, minWidth: 0, width: '100%', display: 'flex' }}>
         {view === 'modeling' && <ModelingView />}
         {view === 'editor' && (
           <Suspense fallback={<div className="placeholder"><div className="muted">{tr('加载编辑器…', 'Loading editor…')}</div></div>}>
@@ -29,6 +30,7 @@ export function Workspace() {
         {view === 'chat' && <ChatView />}
         {view === 'jobs' && <JobsView />}
         {view === 'host_guest' && <HostGuestView />}
+        {view === 'spectra' && <SpectraView />}
         {view === 'descriptors' && <DescriptorsView />}
         {view === 'plot' && <PlotView />}
         {view === 'settings' && <SettingsView />}

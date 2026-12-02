@@ -18,6 +18,7 @@ export function JobsView() {
   const refresh = useStore((s) => s.refreshJobs)
   const setJobSubmitOpen = useStore((s) => s.setJobSubmitOpen)
   const openDescriptors = useStore((s) => s.openDescriptors)
+  const openSpectra = useStore((s) => s.openSpectra)
   const { tr } = useT()
   const [logFor, setLogFor] = useState<string | null>(null)
   const [logText, setLogText] = useState('')
@@ -91,6 +92,14 @@ export function JobsView() {
                 )}
                 <div className="row" style={{ marginTop: 6, flexWrap: 'wrap' }}>
                   <button className="ghost sm" onClick={() => showLog(j.id)}>{logFor === j.id ? tr('隐藏日志', 'Hide Log') : tr('日志', 'Log')}</button>
+                  {j.log_path && (
+                    <button
+                      className="ghost sm"
+                      onClick={() => openSpectra(j.id, 'plot')}
+                    >
+                      🌈 {tr('光谱', 'Spectra')}
+                    </button>
+                  )}
                   {j.log_path && (
                     <button
                       className="ghost sm"

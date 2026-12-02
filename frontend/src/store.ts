@@ -12,8 +12,9 @@ const INITIAL_LANG = loadInitialLang()
 
 export type Health = 'unknown' | 'ok' | 'down'
 export type RightTab = 'chat' | 'jobs'
-export type ViewName = 'modeling' | 'editor' | 'chat' | 'jobs' | 'host_guest' | 'descriptors' | 'plot' | 'settings'
+export type ViewName = 'modeling' | 'editor' | 'chat' | 'jobs' | 'host_guest' | 'spectra' | 'descriptors' | 'plot' | 'settings'
 export type DescriptorTarget = { kind: 'molecule' | 'job'; id: string } | null
+export type SpectraTab = 'plot' | 'recommend'
 
 interface AppState {
   health: Health
@@ -37,14 +38,17 @@ interface AppState {
   jobSubmitOpen: boolean
   rightTab: RightTab
   activeView: ViewName
-  // visualize / descriptors
+  // visualize / descriptors / spectra
   plotOpen: boolean
   drawOpen: boolean
   descriptorTarget: DescriptorTarget
+  spectraJobId: string | null
+  spectraTab: SpectraTab
   // setters / actions
   setLang: (l: Lang) => void
   setActiveView: (v: ViewName) => void
   openDescriptors: (target: DescriptorTarget) => void
+  openSpectra: (jobId?: string | null, tab?: SpectraTab) => void
   setPlotOpen: (b: boolean) => void
   setDrawOpen: (b: boolean) => void
   setHealth: (h: Health) => void
@@ -90,6 +94,8 @@ export const useStore = create<AppState>((set) => ({
   plotOpen: false,
   drawOpen: false,
   descriptorTarget: null,
+  spectraJobId: null,
+  spectraTab: 'plot',
   setLang: (lang) => {
     persistLang(lang)
     set((st) => {
@@ -164,6 +170,8 @@ export const useStore = create<AppState>((set) => ({
   setRightTab: (rightTab) => set({ rightTab }),
   setActiveView: (activeView) => set({ activeView }),
   openDescriptors: (descriptorTarget) => set({ descriptorTarget, activeView: 'descriptors' }),
+  openSpectra: (spectraJobId = null, spectraTab = 'plot') =>
+    set({ spectraJobId, spectraTab, activeView: 'spectra' }),
   setPlotOpen: (plotOpen) => set({ plotOpen }),
   setDrawOpen: (drawOpen) => set({ drawOpen }),
   refreshJobs: async () => {

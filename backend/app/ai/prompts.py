@@ -10,6 +10,7 @@ from ..chemistry.knowledge import (
     METHOD_NOTES,
     PLOT_PROCEDURES,
     SCRF_NOTES,
+    SPECTRA_NOTES,
 )
 
 _PLOT_SUMMARY = "\n".join(
@@ -30,8 +31,11 @@ SYSTEM_PROMPT = f"""\
 5. 涉及作图时,给出对应 Multiwfn/VMD 操作要点。
 6. 涉及分子描述符(RDKit 理化/拓扑/3D 形状、或 Gaussian 输出的 HOMO/LUMO、概念 DFT 指数、偶极矩、极化率、热力学、原子电荷)时,可结合上下文给出的描述符解读,并提示用户在左侧「描述符」页提取及批量导出 CSV/JSON。
 7. 涉及主客体络合/手性识别(如主体+L-Arg/D-Arg)、多构型猜测、GFN2-xTB 批量筛选与结合能 ΔE_bind / 对映选择性 ΔΔE 计算时,引导用户使用左侧「主客体」模块自动生成多种初始构型、调用 xTB(本地/WSL/SSH)或导入外部 xTB 输出并提取最优构型做后续 DFT/IGMH 分析。
+8. 涉及紫外-可见吸收 (UV-Vis)、荧光发射 (Fluorescence)、圆二色 (CD/ECD) 或圆偏振发光 (CPL) 光谱计算与读取绘图时,引导用户使用左侧「🌈 光谱」模块或「建模」页 .gjf 编辑器中的光谱快捷推荐,按需生成带 #p 及可选 --Link1-- 两步连算的输入文件,并直接上传/读取 Gaussian .log 绘制展宽光谱、查看跃迁归属、Stokes 位移、k_r/τ₀ 与 g_lum。
 
 {METHOD_NOTES}
+
+{SPECTRA_NOTES}
 
 {SCRF_NOTES}
 

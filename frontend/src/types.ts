@@ -369,3 +369,114 @@ export interface HostGuestCompareResult {
   selectivity_ratio_298k: number | null
   warnings: string[]
 }
+
+export type SpectrumKind = 'uvvis' | 'fluorescence' | 'ecd' | 'cpl'
+
+export interface SpectrumState {
+  state: number
+  symmetry: string
+  energy_ev: number
+  wavelength_nm: number
+  wavenumber_cm1: number
+  f: number
+  s2: number | null
+  d_au: number
+  mu_au: number
+  mu_cgs: number
+  m_au: number | null
+  m_cgs: number | null
+  r_vel: number | null
+  r_len: number | null
+  em_angle_deg: number | null
+  g_vel: number | null
+  g_len: number | null
+  k_r_s1: number
+  tau_ns: number | null
+  mo_summary: string
+}
+
+export interface SpectrumPoint {
+  x: number
+  y: number
+}
+
+export interface SpectrumStick {
+  state: number
+  x: number
+  y: number
+  wavelength_nm: number
+  energy_ev: number
+  f: number
+  r_val: number | null
+  g_factor: number | null
+  em_angle_deg: number | null
+  mo_summary: string
+}
+
+export interface SpectrumPeak {
+  x: number
+  y: number
+  sign: number
+}
+
+export interface SpectrumResult {
+  kind: SpectrumKind
+  x_unit: 'nm' | 'ev' | 'cm1'
+  y_unit: string
+  signed: boolean
+  x_min: number
+  x_max: number
+  curve: SpectrumPoint[]
+  sticks: SpectrumStick[]
+  peaks: SpectrumPeak[]
+  highlights: Record<string, string | number | boolean | null | undefined>
+  states: SpectrumState[]
+  route: string
+  warnings: string[]
+  source_name?: string
+  has_rotatory?: boolean
+  has_dipoles?: boolean
+  has_magnetic?: boolean
+  is_opt_td?: boolean
+  n_td_steps?: number
+  target_root?: number
+}
+
+export interface SpectrumPreset {
+  id: SpectrumKind
+  label_zh: string
+  label_en: string
+  short_zh: string
+  short_en: string
+  summary_zh: string
+  summary_en: string
+  default_nstates: number
+  default_root: number
+  supports_two_step: boolean
+  default_two_step: boolean
+  two_step_label_zh: string
+  two_step_label_en: string
+  key_outputs_zh: string
+  key_outputs_en: string
+}
+
+export interface SpectrumWorkflowStep {
+  step: string
+  title_zh: string
+  title_en: string
+  detail_zh: string
+  detail_en: string
+}
+
+export interface SpectrumRecommendResponse {
+  spectrum_type: SpectrumKind
+  preset: SpectrumPreset
+  spec: MethodSpec
+  gjf: string
+  two_step_link1: boolean
+  workflow_steps: SpectrumWorkflowStep[]
+  notes_zh: string[]
+  notes_en: string[]
+  basis_valid: boolean
+  basis_warning: string
+}

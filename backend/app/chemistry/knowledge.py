@@ -68,10 +68,26 @@ TASK_CATALOG = [
     {"id": "ts", "label": "过渡态优化 (opt=ts)"},
     {"id": "qst2", "label": "QST2/QST3 过渡态"},
     {"id": "tddft", "label": "激发态 (TDDFT)"},
+    {"id": "uvvis", "label": "紫外-可见光谱 (UV-Vis)"},
+    {"id": "fluorescence", "label": "荧光发射光谱 (Fluorescence)"},
+    {"id": "ecd", "label": "圆二色光谱 (CD / ECD)"},
+    {"id": "cpl", "label": "圆偏振发光 (CPL)"},
     {"id": "irc", "label": "内禀反应坐标 (IRC)"},
     {"id": "scan", "label": "势能面扫描 (scan)"},
     {"id": "nmr", "label": "NMR"},
 ]
+
+# ---------------------------------------------------------------------------
+# Optical & chiroptical spectroscopy best practices (UV-Vis, Fluo, ECD, CPL)
+# ---------------------------------------------------------------------------
+SPECTRA_NOTES = """\
+电子光谱与手性光学光谱 (UV-Vis / 荧光 / CD / CPL) 计算经验:
+- 始终在 TD-DFT 路由行使用 #p,确保 Gaussian 输出完整的电跃迁偶极矩 μ、磁跃迁偶极矩 m、夹角 θ 及旋光强度 R(velocity) / R(length)。
+- 紫外-可见吸收光谱 (UV-Vis): 在基态 S0 优化构型上执行垂直激发 #p td(nstates=30);常规体系用 PBE0/Def2TZVP,含明显电荷转移 (CT) 用 CAM-B3LYP 或 wB97XD/Def2TZVP。
+- 荧光发射光谱 (Fluorescence): 依据 Kasha 规则需先优化 S1 激发态极小值构型 (#p opt td(nstates=6,root=1)),可配合 --Link1-- 在 S1 最优构型上用更大基组做单点垂直发射;强极性溶剂中的 ICT 荧光可进一步考虑 state-specific 溶剂化 (correctedLR / ExternalIteration)。
+- 圆二色光谱 (CD / ECD): 在 S0 优化构型上执行 #p td(nstates=40) CAM-B3LYP/Def2TZVP (或 wB97XD/Def2TZVP);优先读取规范无关的速度规范 R(velocity);柔性手性分子需对多构象做 Boltzmann 加权平均。
+- 圆偏振发光 (CPL): 需先优化 S1 激发态构型 (#p opt td(nstates=6,root=1) CAM-B3LYP 或 wB97XD),从 S1 极小值读取 R(velocity)、|μ|、|m| 与夹角 θ,计算发光不对称因子 g_lum = 4R / (D + |m|^2)。
+"""
 
 # ---------------------------------------------------------------------------
 # Plotting procedures (Multiwfn + VMD) — from sobko manual, authority A.

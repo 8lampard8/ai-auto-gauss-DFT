@@ -8,6 +8,7 @@ const TITLES: Record<string, [string, string]> = {
   chat: ['AI 对话', 'AI Chat'],
   jobs: ['计算任务', 'Compute Jobs'],
   host_guest: ['主客体计算 (xTB)', 'Host-Guest Screening (xTB)'],
+  spectra: ['光谱分析与输入推荐', 'Spectra Analysis & Input Advisor'],
   descriptors: ['分子描述符', 'Molecular Descriptors'],
   plot: ['结果作图', 'Result Plotting'],
   settings: ['设置', 'Settings'],

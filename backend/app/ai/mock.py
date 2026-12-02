@@ -45,9 +45,13 @@ _REPLIES = [
         "• 泛函可考虑 M06-2X 或 ωB97X-D/def2-TZVP。",
     ),
     (
-        {"激发态", "tddft", "uv", "ecd"},
-        "激发态 (TDDFT):小分子用 PBE0;含电荷转移用 CAM-B3LYP 或 ωB97X-D。\n"
-        "关键字示例:# pbe1pbe/def2-TZVP td(nstates=20) scrf=(pcm,solvent=water)",
+        {"激发态", "tddft", "uv", "紫外", "荧光", "fluo", "ecd", "cd", "圆二色", "cpl", "圆偏振", "光谱", "spectra"},
+        "电子光谱与手性光学光谱 (UV-Vis / 荧光 / CD / CPL) 已集成在左侧「🌈 光谱」页面及建模 .gjf 编辑器中:\n"
+        "• UV-Vis 吸收: 在 S0 优化构型上使用 #p td(nstates=30) PBE1PBE/Def2TZVP（强 CT 体系用 CAM-B3LYP）。\n"
+        "• 荧光发射: 需先优化 S1 构型 #p opt td(nstates=6,root=1) CAM-B3LYP/Def2SVP，可选 --Link1-- 再以 Def2TZVP 单点发射。\n"
+        "• CD (ECD): 推荐 #p td(nstates=40) CAM-B3LYP/Def2TZVP 或 wB97XD/Def2TZVP，读取速度规范 R(velocity)。\n"
+        "• CPL 圆偏振发光: 先优化 S1 构型并输出 #p 跃迁电/磁偶极矩 (|μ|, |m|, θ) 与 R(velocity)，自动计算 g_lum。\n"
+        "可在「🌈 光谱」页直接上传 Gaussian .log/.out 绘图与导出 SVG/PNG/CSV，或按所需光谱一键生成推荐 .gjf。",
     ),
     (
         {"溶剂", "scrf", "smd", "solv"},

@@ -5,11 +5,13 @@ geometry) and a MethodSpec.
 """
 from __future__ import annotations
 
+import re
+
 from ..schemas import MethodSpec, Molecule
 from .basis_sets import normalize_basis
 
 
-def generate_gjf(molecule: Molecule, spec: MethodSpec) -> str:
+def generate_gjf(molecule: Molecule, spec: MethodSpec, *, print_full: bool = False) -> str:
     if not molecule.atoms:
         raise ValueError("分子无坐标,无法生成 gjf")
 
@@ -35,7 +37,10 @@ def generate_gjf(molecule: Molecule, spec: MethodSpec) -> str:
         route_tokens.append(spec.extra)
     if spec.scrf:
         route_tokens.append(spec.scrf)
-    route_line = "# " + " ".join(route_tokens)
+    # Use #p for TD-DFT / excited-state jobs so Gaussian prints full electric &
+    # magnetic transition dipole moments, E-M angles, and rotatory strengths.
+    needs_p = print_full or bool(re.search(r"\b(td|tda|cis)\b", spec.route or "", re.I))
+    route_line = ("#p " if needs_p else "# ") + " ".join(route_tokens)
 
     # --- Geometry ----------------------------------------------------------
     atom_lines = "\n".join(

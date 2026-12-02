@@ -10,6 +10,7 @@ const NAV: { key: ViewName; zh: string; en: string; ico: string }[] = [
   { key: 'chat', zh: '对话', en: 'Chat', ico: '💬' },
   { key: 'jobs', zh: '任务', en: 'Jobs', ico: '🧮' },
   { key: 'host_guest', zh: '主客体', en: 'Host-Guest', ico: '🤝' },
+  { key: 'spectra', zh: '光谱', en: 'Spectra', ico: '🌈' },
   { key: 'descriptors', zh: '描述符', en: 'Descriptors', ico: '🧬' },
   { key: 'plot', zh: '作图', en: 'Plot', ico: '📊' },
   { key: 'settings', zh: '设置', en: 'Settings', ico: '⚙️' },

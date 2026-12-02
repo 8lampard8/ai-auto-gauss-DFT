@@ -15,9 +15,10 @@ AI 对话驱动的 Gaussian 量化计算与分子信息学全流程 Web 平台�
 | **3 生成 gjf** | 规则推荐器 + AI 对话双轨推荐泛函 / 基组 / 色散 / SCRF 溶剂模型；实时校验 Gaussian 内置基组（自动规范化如 `def2-TZVP → Def2TZVP`）；支持从对话代码块一键「载入到编辑器」并手动编辑 |
 | **4 提交任务** | **本地执行**（原生 Windows G09W/G16W、WSL2 Interop、Linux `g16` 全支持；自动探测 CPU/RAM 推荐 `%nproc`/`%mem`，32 位 G09W 自动限 4 核 / 1500MB 与 link0 崩溃自动降配重试）+ **SSH 远程一键提交**（自动展开 `$HOME`、`nohup` + 轮询 + 远程 `formchk` + 回传 `.log`/`.fchk`）；完成后自动解析能量 / 能隙 / 偶极矩 / 虚频摘要，失败提取可读报错 |
 | **5 主客体计算 (xTB)** | **自动生成多套主客体猜测构型**（腔体轴向头进/尾进、极性氢键引导、端口/表面、均匀 SO(3) 采样 + RDKit 客体柔性构象），同步产出 `.xyz`、Gaussian `.gjf`（支持 `counterpoise=2` BSSE 分片段）与批处理脚本；内置 **L-Arg / D-Arg** 等手性客体快捷预设；支持 **GFN2-xTB / GFN1-xTB / GFN-FF + ALPB 溶剂**（本地 / WSL2 / SSH）、内置 RDKit 力场预筛、外部 xTB 输出导入解析，自动按能量排序、计算 $\Delta E$ / Boltzmann 权重 / 结合能 $\Delta E_{\text{bind}}$、**对映体对比 $\Delta\Delta E$** 并一键提取最优构型送入 DFT |
-| **6 分子描述符** | **RDKit 2D/3D 结构描述符**（基本信息、理化/类药性、拓扑指数、3D 形状 Rg/PMI/NPR/PBF/vdW 体积 + 全量 ~217 项 2D）+ **Gaussian DFT 量化描述符**（SCF 能量、HOMO/LUMO/能隙、概念 DFT 反应性指数 $I, A, \chi, \mu, \eta, S, \omega, \omega^-, \omega^+$、偶极矩、极化率、热力学 ZPE/H/G/TS、虚频、TD-DFT 激发态、Mulliken/APT/Hirshfeld/CM5/NPA 原子电荷表）；支持**直接拖入 `.log/.out` 解析**及多分子/任务/SMILES **批量提取导出 CSV / JSON**（适合 Excel / QSAR / 机器学习） |
-| **7 结果作图** | HOMO/LUMO、ESP 等值面、NCI / IRI / IGM / IGMH；优先从 `.fchk` 头文件读取精确电子数与原子数；目录沙箱限制，驱动 Multiwfn + VMD 出图 |
-| **8 双语与模型自由** | 顶栏一键切换 **中文 / EN**（对话语言同步跟随）；内置 OpenAI / Anthropic / DeepSeek / 豆包 Ark / 本地 vLLM·Ollama / 自定义 OpenAI 兼容 / Mock 演示模式 |
+| **6 光谱分析与输入推荐** | **读取并绘制 Gaussian TD-DFT 光谱**：直接上传/拖入 `.log/.out` 或选择已完成任务，一键切换 **紫外-可见 (UV-Vis)**、**荧光 (Fluorescence)**、**圆二色 (CD/ECD)** 与 **圆偏振发光 (CPL)**；实时调节半峰宽 FWHM、Gaussian/Lorentzian 线型、横坐标（`nm / eV / cm⁻¹`）、能量校准平移 $\Delta E$、速度/长度规范 `R(velocity)/R(length)` 与发射态；自动提取 $\lambda_{\max}$、$\varepsilon$、Stokes 位移、辐射速率 $k_r$ / 寿命 $\tau_0$、$|\boldsymbol{\mu}|$、$|\mathbf{m}|$、夹角 $\theta_{\mu,m}$、发光不对称因子 $g_{\text{lum}}$ 及轨道跃迁归属，支持导出 **SVG / PNG / CSV**；同时支持**按所需光谱推荐并一键生成 `.gjf`**（自动加 `#p` 与可选两步 `--Link1--` 流程） |
+| **7 分子描述符** | **RDKit 2D/3D 结构描述符**（基本信息、理化/类药性、拓扑指数、3D 形状 Rg/PMI/NPR/PBF/vdW 体积 + 全量 ~217 项 2D）+ **Gaussian DFT 量化描述符**（SCF 能量、HOMO/LUMO/能隙、概念 DFT 反应性指数 $I, A, \chi, \mu, \eta, S, \omega, \omega^-, \omega^+$、偶极矩、极化率、热力学 ZPE/H/G/TS、虚频、TD-DFT 激发态、Mulliken/APT/Hirshfeld/CM5/NPA 原子电荷表）；支持**直接拖入 `.log/.out` 解析**及多分子/任务/SMILES **批量提取导出 CSV / JSON**（适合 Excel / QSAR / 机器学习） |
+| **8 结果作图** | HOMO/LUMO、ESP 等值面、NCI / IRI / IGM / IGMH；优先从 `.fchk` 头文件读取精确电子数与原子数；目录沙箱限制，驱动 Multiwfn + VMD 出图 |
+| **9 双语与模型自由** | 顶栏一键切换 **中文 / EN**（对话语言同步跟随）；内置 OpenAI / Anthropic / DeepSeek / 豆包 Ark / 本地 vLLM·Ollama / 自定义 OpenAI 兼容 / Mock 演示模式 |
 
 ---
 
@@ -156,7 +157,16 @@ curl -X POST http://127.0.0.1:8000/api/descriptors/export \
 4. 自动按能量排序、去重、计算相对能 $\Delta E$、Boltzmann 分布与结合能 $\Delta E_{\text{bind}}$，点击 **「⭐ 提取最优构型去建模/gjf」** 直接将最优构型送入 Gaussian DFT 优化或 IGMH 作图。
 5. 切换到 **「手性对映体 / 体系对比 (ΔΔE)」** 标签，选择两组筛选结果（如 `S-TM + L-Arg` 与 `S-TM + D-Arg`），一键计算结合能差 $\Delta\Delta E$ 与 298 K 理论手性选择性比值。
 
-### 6. 波函数可视化作图（📊 作图）
+### 6. 光谱读取绘图与按需推荐 `.gjf`（🌈 光谱）
+- **读取与绘制光谱**：在左侧 **「🌈 光谱」** 上传/拖入 Gaussian `.log/.out`（或在「🧮 任务」卡片直接点击「🌈 光谱」），可一键切换查看 **UV-Vis**、**荧光 (Fluorescence)**、**CD (ECD)** 与 **CPL** 光谱：
+  - 默认对齐 **GaussView 6 展宽标准（HWHM = 0.333 eV / σ = 0.400 eV）**，支持一键切换「GaussView 默认」与「高分辨 / Multiwfn (FWHM = 0.35 eV)」，实时调节线型、横坐标（`nm / eV / cm⁻¹`）、能量平移校准 $\Delta E$、速度/长度规范 `R(velocity)/R(length)` 与发射态；
+  - 左右双纵轴定量展示（左轴 $\varepsilon$ / $\Delta\varepsilon$，右轴 `R_vel` / 振子强度 $f$），支持**自由调整谱图尺寸（宽×高输入、论文比例预设、右下角 ↘ 拖拽缩放）与出版级字体样式（字体、字号、字重、线条粗细）**；
+  - 自动展示对应核心指标（如荧光 Stokes 位移 / $k_r$ / $\tau_0$、CD 正负 Cotton 峰 / $\max|g_{\text{abs}}|$、CPL 信号符号 / $g_{\text{lum}}$ / $|\boldsymbol{\mu}|$ / $|\mathbf{m}|$ / $\theta_{\mu,m}$）及完整激发态轨道跃迁表（如 `H→L (96%)`），一键导出 **SVG / 2× PNG / 曲线 CSV / 跃迁表 CSV**。
+- **按需推荐光谱 `.gjf`**：切换到 **「按需推荐光谱 .gjf」** 标签（或在「🧪 建模」页 `.gjf` 编辑器中直接点击 `UV-Vis / 荧光 / CD / CPL` 快捷胶囊）：
+  - 自动按目标光谱推荐最佳泛函、基组、激发态数 `nstates`、`root` 与 `#p` 输出前缀（确保打印完整电/磁跃迁偶极矩与旋光强度）；
+  - 支持开启 **两步连算 (`--Link1--`)**（如荧光 / CPL 先以 `Def2SVP` 优化 $S_1$ 构型，再以 `Def2TZVP` 读取 `geom=check guess=read` 做高精度垂直发射），一键载入建模编辑器、下载或直接提交任务。
+
+### 7. 波函数可视化作图（📊 作图）
 进入左侧 **「📊 作图」** → 选择作图类型（HOMO / LUMO / ESP / NCI / IRI / IGM / IGMH）与带 `.fchk` 的成功任务 → 可按需微调 Multiwfn 命令序列与 VMD 渲染脚本 → 点击 **「运行作图」**，结果图片与完整日志将直接显示在页面中。
 
 ---
