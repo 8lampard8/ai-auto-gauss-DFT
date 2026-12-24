@@ -2,7 +2,11 @@
 
 **简体中文** | [English](README.en.md)
 
-AI 对话驱动的 Gaussian 量化计算与分子信息学全流程 Web 平台：**分子建模 → 2D/3D 编辑 → 生成 `.gjf` → 提交任务（本地 / SSH）→ 分子描述符提取（RDKit + DFT）→ 结果作图（Multiwfn / VMD）**。支持顶栏一键切换 **中文 / EN** 界面，并在网页内自由切换主流 AI 模型与自定义 API。
+AI 对话驱动的 Gaussian 量化计算与分子信息学全流程 Web 平台：**分子建模 → 2D/3D 编辑 → 生成 `.gjf` → 提交任务（本地 / SSH）→ 主客体 xTB 筛选 → 光谱分析（UV-Vis / 荧光 / CD / CPL）→ 分子描述符提取（RDKit + DFT）→ 结果作图（Multiwfn / VMD）**。支持顶栏一键切换 **中文 / EN** 界面，并在网页内自由切换主流 AI 模型与自定义 API。
+
+<p align="center">
+  <img src="docs/demo.gif" alt="ai-auto-gauss-DFT 功能演示" width="800" />
+</p>
 
 ---
 
@@ -22,72 +26,135 @@ AI 对话驱动的 Gaussian 量化计算与分子信息学全流程 Web 平台�
 
 ---
 
-## 环境要求
+## 环境要求与依赖清单
 
-- **Python** ≥ 3.10（推荐 3.11–3.13，含 `rdkit`）
-- **Node.js** ≥ 18（推荐 20/22 LTS）
-- **可选外部计算软件**（未配置时可使用全部建模、描述符提取、`.gjf` 生成与 Mock 对话功能）：
-  - Gaussian（Linux `g16`/`g09`，或 Windows `G09W`/`G16W`）
-  - Multiwfn 3.8(dev) 与 VMD（仅波函数可视化作图需要）
+### 1. 基础运行环境（必装）
+
+| 软件 | 版本要求 | 安装方式 |
+|------|----------|----------|
+| **Python** | **3.10 – 3.13**（推荐 3.11 / 3.12 / 3.13） | [python.org](https://www.python.org/downloads/)（Windows 安装时勾选 **Add Python to PATH**）或 `winget install Python.Python.3.12` |
+| **Node.js** | **≥ 18**（推荐 20 / 22 LTS，自带 `npm`） | [nodejs.org](https://nodejs.org/) 或 `winget install OpenJS.NodeJS.LTS` |
+| **Git** | 任意现代版本（可选，也可直接下载源码 ZIP） | [git-scm.com](https://git-scm.com/) |
+
+- **后端 Python 依赖**（[backend/requirements.txt](backend/requirements.txt)，自动安装）：`fastapi`、`uvicorn[standard]`、`pydantic`、`rdkit`、`numpy`、`psutil`、`paramiko`、`httpx`、`openai`、`anthropic`、`python-multipart`、`sse-starlette`、`lxml`、`Pillow`。
+- **前端 Node 依赖**（[frontend/package.json](frontend/package.json)，自动安装）：`react`、`vite`、`typescript`、`zustand`、`ketcher-react`、`ketcher-standalone`、`raphael`（3Dmol.js 运行时按需加载）。
+
+### 2. 可选外部计算软件（未装也能体验建模、编辑、描述符、光谱读取与 `.gjf` 生成）
+
+| 软件 | 用途 | 安装 / 配置说明 |
+|------|------|-----------------|
+| **Gaussian**（`g16`/`g09`/`G09W`/`G16W`） | 本地提交 DFT 计算（也可通过 SSH 连接远程超算） | 在网页左侧 **「⚙️ 设置」** 填入可执行文件路径（如 `D:\gauss\G09W\g09w.exe` 或 `/opt/g16/g16`） |
+| **xTB**（GFN2-xTB / GFN1-xTB / GFN-FF） | 主客体多构型批量优化筛选（未装时可用内置 RDKit 力场预筛） | Linux / macOS / WSL2：`conda create -n xtb -c conda-forge xtb -y`<br>Windows 通过 WSL2 调用时，在 **「⚙️ 设置」** 的 xTB 路径填入 `wsl:/home/<用户名>/miniconda3/envs/xtb/bin/xtb`（或 `wsl:xtb`） |
+| **Multiwfn 3.8(dev) + VMD** | 波函数可视化作图（HOMO/LUMO/ESP/IGMH 等） | 在 **「⚙️ 设置」** 分别填入 Multiwfn 与 VMD 路径 |
 
 ---
 
-## 安装与启动（快速开始）
+## 一键自动配置与启动（推荐 · 换电脑即开即用）
 
-### 方式一：Linux / macOS / WSL2
+无需手动敲虚拟环境与端口命令，脚本会自动检测环境、创建 `.venv`、安装前后端依赖、自动避让被占用端口并启动服务：
+
+### Windows（双击一键配置并启动）
+
+1. 克隆仓库或下载 ZIP 解压到**任意目录**（支持含空格或中文路径）：
+   ```powershell
+   git clone https://github.com/8lampard8/ai-auto-gauss-DFT.git
+   ```
+2. **直接双击根目录下的 [`start.bat`](start.bat)**：
+   - 首次在新电脑运行时，会自动调用 [`setup.bat`](setup.bat) 完成 Python 虚拟环境创建、后端依赖安装（`backend/requirements.txt`）与前端依赖安装（`frontend/node_modules`），并进行核心模块导入自检；
+   - 自动避让已占用端口（后端自动在 `8000–8010` 中择优，前端自动在 `5173–5185` 中择优），就绪后自动打开浏览器；
+   - **国内网络加速**：如希望直接使用国内清华 PyPI 与淘宝 npmmirror 镜像源，首次可在 CMD / PowerShell 中先运行：
+     ```bat
+     setup.bat --cn
+     ```
+     配置完成后日常只需双击 `start.bat` 即可启动。
+
+### Linux / macOS / WSL2（一行命令自动配置并启动）
 
 ```bash
 git clone https://github.com/8lampard8/ai-auto-gauss-DFT.git
 cd ai-auto-gauss-DFT
 
-# 1. 创建虚拟环境并安装后端依赖
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
+# 方式 A：直接一键启动（首次自动运行 setup.sh 安装依赖，自动选空闲端口）
+bash dev.sh
 
-# 2. 安装前端依赖
-npm install --prefix frontend
-
-# 3. 一键启动（后端 :8000 + 前端 :5173）
+# 方式 B：国内网络建议先用国内镜像源完成自动配置，再启动
+bash setup.sh --cn
 ./dev.sh
 ```
 
-启动后浏览器访问：**http://localhost:5173**
+启动后按终端打印的 `Frontend` 地址（默认 **http://localhost:5173**）打开浏览器即可。
 
-### 方式二：Windows（PowerShell）
+---
 
+## 手动安装与启动（自定义环境参考）
+
+### Windows PowerShell
 ```powershell
 git clone https://github.com/8lampard8/ai-auto-gauss-DFT.git
 cd ai-auto-gauss-DFT
 
-# 1. 创建虚拟环境并安装后端依赖
+# 1. 创建虚拟环境并安装后端依赖（国内可加 -i https://pypi.tuna.tsinghua.edu.cn/simple）
 python -m venv .venv
-.\.venv\Scripts\pip.exe install -r backend\requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 
-# 2. 安装前端依赖
-npm install --prefix frontend
+# 2. 安装前端依赖（国内可加 --registry=https://registry.npmmirror.com）
+cd frontend
+npm install
+cd ..
 
-# 3. 终端 1：启动后端（默认 8000 端口；若 8000 被占用可改用 --port 8001）
+# 3. 终端 1：启动后端（若 8000 端口被占用，改用 --port 8001）
 cd backend
 ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
-# 4. 终端 2：启动前端开发服务（若后端改了端口，先设置 $env:VITE_API_TARGET='http://127.0.0.1:8001'）
+# 4. 终端 2：启动前端（若后端改了 8001，先执行 $env:VITE_API_TARGET='http://127.0.0.1:8001'）
 cd frontend
 npm run dev
 ```
 
-启动后浏览器访问：**http://localhost:5173**
+### Windows CMD（命令提示符）
+> 注意：CMD 切换盘符需使用 `cd /d`，设置环境变量需使用 `set`（而非 PowerShell 的 `$env:`）。
+```bat
+:: 窗口 1（后端）
+cd /d D:\ai-auto-gauss-DFT\backend
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 
-### 方式三：生产单端口部署（前后端合并为一个端口）
-
-```bash
-npm run build --prefix frontend            # 构建产出至 frontend/dist
-cd backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-# FastAPI 自动挂载静态前端，直接访问 http://localhost:8000
+:: 窗口 2（前端）
+cd /d D:\ai-auto-gauss-DFT\frontend
+set VITE_API_TARGET=http://127.0.0.1:8001
+npm run dev -- --port 5173 --strictPort
 ```
 
-> **提示**：无 API Key、未配置 Gaussian / Multiwfn 时，系统默认以 **Mock 演示模式**运行，可直接体验分子建模、2D/3D 编辑、描述符提取、`.gjf` 生成等全部界面。
+### Linux / macOS / WSL2 手动安装
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+(cd frontend && npm install)
+./dev.sh
+```
+> 若偏好 **Conda**（例如部分 Linux/macOS 环境下想直接用 conda-forge 安装 `rdkit`）：
+> ```bash
+> conda create -n aagd python=3.12 rdkit -c conda-forge -y
+> conda activate aagd
+> pip install -r backend/requirements.txt
+> (cd frontend && npm install)
+> ```
+
+### 生产单端口部署（前后端合并为一个端口）
+```bash
+(cd frontend && npm run build)             # 构建产出至 frontend/dist
+cd backend
+../.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+# Windows 用 ..\.venv\Scripts\python.exe；FastAPI 自动托管前端，直接访问 http://localhost:8000
+```
+
+> **提示**：无 API Key、未配置 Gaussian / xTB / Multiwfn 时，系统默认以 **Mock 演示模式**运行，可直接体验分子建模、2D/3D 编辑、光谱读取绘图、描述符提取、`.gjf` 生成与 RDKit 主客体预筛等全部界面。
+
+### 安装与启动常见问题（FAQ）
+- **Windows 提示找不到 Python 或弹出微软商店**：请从 [python.org](https://www.python.org/downloads/) 安装 Python 3.11–3.13 并勾选 `Add Python to PATH`（`setup.bat` 会自动跳过微软商店占位 `python.exe` 并依次检测 `python` / `py -3`）。
+- **Debian / Ubuntu 报错 `python3 -m venv` 失败**：先执行 `sudo apt update && sudo apt install -y python3-venv`。
+- **国内下载 pip / npm 依赖慢或超时**：运行 `setup.bat --cn`（Windows）或 `bash setup.sh --cn`（Linux/macOS/WSL2）；不加 `--cn` 时脚本也会在默认源失败后自动切换国内镜像重试。
+- **端口被占用（`Address already in use`）**：推荐使用 `start.bat` / `./dev.sh`，会自动跳过被占用端口并同步配置代理；手动启动时请确保前端 `VITE_API_TARGET` 与后端 `--port` 一致。
 
 ---
 
@@ -184,10 +251,10 @@ ai-auto-gauss-DFT/
 │   │   ├── molecules_store.py   分子 JSON 原子持久化（路径穿越防护）
 │   │   ├── jobs_store.py        SQLite WAL 线程安全任务台账
 │   │   ├── security.py          路径沙箱 + 密钥掩码
-│   │   ├── routers/             system / models / chat / molecules / descriptors / gjf / jobs / visualize
-│   │   ├── chemistry/           importer / name_resolver / descriptors / gaussian_parser / gjf_writer / method_recommender / basis_sets / plot_recipes / knowledge
+│   │   ├── routers/             system / models / chat / molecules / descriptors / host_guest / spectra / gjf / jobs / visualize
+│   │   ├── chemistry/           importer / name_resolver / descriptors / gaussian_parser / spectra / host_guest / gjf_writer / method_recommender / basis_sets / plot_recipes / knowledge
 │   │   ├── ai/                  provider / openai / anthropic / mock / router / prompts / web_search
-│   │   └── exec/                local_runner / ssh_runner / multiwfn_runner / vmd_runner / wsl
+│   │   └── exec/                local_runner / ssh_runner / xtb_runner / multiwfn_runner / vmd_runner / wsl
 │   └── tests/                   pytest 单元测试与接口集成测试
 ├── frontend/                    React + Vite + TypeScript + 3Dmol.js + Zustand + Ketcher
 │   └── src/
@@ -195,9 +262,10 @@ ai-auto-gauss-DFT/
 │       ├── store.ts             全局状态管理
 │       ├── types.ts             TypeScript 类型定义
 │       ├── api/client.ts        REST / SSE 流式 / 文件导出客户端
-│       └── components/          Modeling / MoleculeEditor / Chat / Jobs / Descriptors / Plot / Settings
-├── data/                        上传分子 / 任务工作目录 / 作图输出 / app.db / settings.json（git 忽略）
-└── dev.sh                       Linux/macOS/WSL2 一键启动脚本
+│       └── components/          Modeling / MoleculeEditor / Chat / Jobs / HostGuest / Spectra / Descriptors / Plot / Settings
+├── data/                        上传分子 / 任务工作目录 / 主客体筛选 / 作图输出 / app.db / settings.json（git 忽略）
+├── setup.bat / start.bat        Windows 一键自动配置与启动脚本
+└── setup.sh / dev.sh            Linux / macOS / WSL2 一键自动配置与启动脚本
 ```
 
 ---
@@ -230,8 +298,11 @@ npx tsc --noEmit && npm run build
 - [x] 2D/3D 双向同步编辑器（Ketcher + 官能团快捷插入）与 CAS 号导入
 - [x] 分子描述符提取（RDKit 2D/3D + Gaussian DFT 解析 + 批量 QSAR/ML CSV/JSON 导出）
 - [x] 顶栏一键中英双语切换（`中文 | EN`）与原生 Windows / WSL2 / Linux 统一支持
+- [x] 主客体多构型生成与 xTB 批量筛选（含手性对映体 $\Delta\Delta E$ 对比）
+- [x] UV-Vis / 荧光 / CD (ECD) / CPL 光谱读取绘图（Origin 论文风、双纵轴、可调尺寸与字体）与 `.gjf` 按需推荐
+- [x] 跨平台一键自动配置与启动脚本（`setup.bat` / `start.bat` / `setup.sh` / `dev.sh`）
 - [ ] SLURM / PBS 作业队列集成
-- [ ] 批量参数扫描、IRC 自动接续与 NMR / UV-Vis 谱图绘制
+- [ ] 批量参数扫描、IRC 自动接续与 NMR 谱图绘制
 
 ## 许可证
 

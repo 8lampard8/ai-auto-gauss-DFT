@@ -1,21 +1,33 @@
 #!/usr/bin/env bash
-# Run the backend (uvicorn, :8000) and frontend (vite, :5173) concurrently.
-# Vite proxies /api -> :8000, so open http://localhost:5173 in the browser.
+# One-click launch for Linux / macOS / WSL2.
+# Automatically installs missing dependencies via setup.sh and selects free ports.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-echo "[dev] backend  -> http://localhost:8000  (docs at /docs)"
-echo "[dev] frontend -> http://localhost:5173"
+if [[ ! -x ".venv/bin/python" || ! -d "frontend/node_modules" ]]; then
+  echo "[dev] Dependencies missing — running setup.sh automatically..."
+  bash ./setup.sh "$@"
+fi
+
+BACKEND_PORT="${BACKEND_PORT:-$(.venv/bin/python backend/app/_port.py free 8000 8010)}"
+FRONTEND_PORT="${FRONTEND_PORT:-$(.venv/bin/python backend/app/_port.py free 5173 5185)}"
+
+echo "============================================================"
+echo "  ai-auto-gauss-DFT"
+echo "  Backend : http://127.0.0.1:${BACKEND_PORT}  (docs at /docs)"
+echo "  Frontend: http://localhost:${FRONTEND_PORT}"
+echo "============================================================"
 
 (
   cd backend
-  exec uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+  exec ../.venv/bin/python -m uvicorn app.main:app --reload --host 0.0.0.0 --port "${BACKEND_PORT}"
 ) &
 BACK=$!
 
 (
   cd frontend
-  exec npm run dev
+  export VITE_API_TARGET="http://127.0.0.1:${BACKEND_PORT}"
+  exec npm run dev -- --port "${FRONTEND_PORT}" --strictPort
 ) &
 FRONT=$!
 

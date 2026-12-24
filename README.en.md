@@ -2,7 +2,11 @@
 
 [简体中文](README.md) | **English**
 
-An AI-conversation-driven web platform for the full Gaussian quantum-chemistry and cheminformatics workflow: **molecular modeling → 2D/3D editing → `.gjf` generation → job submission (local / SSH) → molecular descriptor extraction (RDKit + DFT) → wavefunction plotting (Multiwfn / VMD)**. Includes a one-click **`中文 | EN`** UI switcher and hot-swappable AI providers.
+An AI-conversation-driven web platform for the full Gaussian quantum-chemistry and cheminformatics workflow: **molecular modeling → 2D/3D editing → `.gjf` generation → job submission (local / SSH) → host-guest xTB screening → optical/chiroptical spectra (UV-Vis / Fluorescence / CD / CPL) → molecular descriptor extraction (RDKit + DFT) → wavefunction plotting (Multiwfn / VMD)**. Includes a one-click **`中文 | EN`** UI switcher and hot-swappable AI providers.
+
+<p align="center">
+  <img src="docs/demo.gif" alt="ai-auto-gauss-DFT Interactive Demo" width="800" />
+</p>
 
 ---
 
@@ -22,17 +26,44 @@ An AI-conversation-driven web platform for the full Gaussian quantum-chemistry a
 
 ---
 
-## Requirements
+## Requirements & Dependencies
 
-- **Python** ≥ 3.10 (3.11–3.13 recommended, with `rdkit`)
-- **Node.js** ≥ 18 (20/22 LTS recommended)
-- **Optional external tools** (modeling, descriptor extraction, `.gjf` generation, and Mock chat all work without them):
-  - Gaussian (Linux `g16`/`g09`, or Windows `G09W`/`G16W`)
-  - Multiwfn 3.8(dev) & VMD (only needed for wavefunction plotting)
+### 1. Core Runtime (Required)
+
+| Software | Version | How to Install |
+|----------|---------|----------------|
+| **Python** | **3.10 – 3.13** (3.11 / 3.12 / 3.13 recommended) | [python.org](https://www.python.org/downloads/) (check **Add Python to PATH** on Windows) or `winget install Python.Python.3.12` |
+| **Node.js** | **≥ 18** (20 / 22 LTS recommended, includes `npm`) | [nodejs.org](https://nodejs.org/) or `winget install OpenJS.NodeJS.LTS` |
+| **Git** | Any modern version (optional; ZIP download works too) | [git-scm.com](https://git-scm.com/) |
+
+- **Backend Python dependencies** ([backend/requirements.txt](backend/requirements.txt), auto-installed): `fastapi`, `uvicorn[standard]`, `pydantic`, `rdkit`, `numpy`, `psutil`, `paramiko`, `httpx`, `openai`, `anthropic`, `python-multipart`, `sse-starlette`, `lxml`, `Pillow`.
+- **Frontend Node dependencies** ([frontend/package.json](frontend/package.json), auto-installed): `react`, `vite`, `typescript`, `zustand`, `ketcher-react`, `ketcher-standalone`, `raphael` (3Dmol.js loads on demand).
+
+### 2. Optional External Quantum Chemistry Tools
+*(Modeling, 2D/3D editing, descriptor extraction, spectra plotting, `.gjf` generation, RDKit host-guest pre-screening, and Mock chat all work out of the box without them.)*
+
+| Tool | Purpose | Setup |
+|------|---------|-------|
+| **Gaussian** (`g16`/`g09`/`G09W`/`G16W`) | Local DFT execution (or submit remotely via SSH) | Set executable path in **⚙️ Settings** (e.g. `D:\gauss\G09W\g09w.exe` or `/opt/g16/g16`) |
+| **xTB** (GFN2 / GFN1 / GFN-FF) | Host-guest multi-conformer screening | Linux / macOS / WSL2: `conda create -n xtb -c conda-forge xtb -y`<br>On Windows via WSL2, set xTB path in **⚙️ Settings** to `wsl:/home/<user>/miniconda3/envs/xtb/bin/xtb` (or `wsl:xtb`) |
+| **Multiwfn 3.8(dev) + VMD** | Wavefunction plotting (HOMO/LUMO/ESP/IGMH) | Set Multiwfn & VMD paths in **⚙️ Settings** |
 
 ---
 
-## Quick Start
+## One-Click Auto Setup & Launch (Recommended · Portable Across PCs)
+
+Clone or unzip the project on **any** machine (spaces or non-ASCII characters in folder paths are supported) and run **one file** — it automatically verifies Python/Node, creates `.venv`, installs backend & frontend dependencies, avoids occupied ports, and launches the app:
+
+### Windows (Double-Click to Setup & Start)
+
+1. Clone or unzip the repository:
+   ```powershell
+   git clone https://github.com/8lampard8/ai-auto-gauss-DFT.git
+   ```
+2. **Double-click [`start.bat`](start.bat)**:
+   - On a fresh PC, `start.bat` automatically runs [`setup.bat`](setup.bat) to create `.venv`, install `backend/requirements.txt` and `frontend/node_modules`, and verify core imports;
+   - Automatically selects the first free backend port (`8000–8010`) and frontend port (`5173–5185`), waits until Vite is ready, and opens your browser automatically;
+   - **Mirror acceleration (China)**: run `setup.bat --cn` first to use Tsinghua PyPI + npmmirror directly (even without `--cn`, `setup.bat` automatically retries with mirrors if the default registry fails).
 
 ### Linux / macOS / WSL2
 
@@ -40,32 +71,33 @@ An AI-conversation-driven web platform for the full Gaussian quantum-chemistry a
 git clone https://github.com/8lampard8/ai-auto-gauss-DFT.git
 cd ai-auto-gauss-DFT
 
-# 1. Create virtualenv & install backend dependencies
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
+# Option A: One-command launch (auto-runs setup.sh on first run + picks free ports)
+bash dev.sh
 
-# 2. Install frontend dependencies
-npm install --prefix frontend
-
-# 3. Launch both backend (:8000) and frontend (:5173)
+# Option B: Pre-install with China mirrors first
+bash setup.sh --cn
 ./dev.sh
 ```
 
-Open **http://localhost:5173** in your browser.
+Open the printed `Frontend` URL (default **http://localhost:5173**) in your browser.
 
-### Windows (PowerShell)
+---
 
+## Manual Setup & Launch
+
+### Windows PowerShell
 ```powershell
 git clone https://github.com/8lampard8/ai-auto-gauss-DFT.git
 cd ai-auto-gauss-DFT
 
 # 1. Create virtualenv & install backend dependencies
 python -m venv .venv
-.\.venv\Scripts\pip.exe install -r backend\requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 
 # 2. Install frontend dependencies
-npm install --prefix frontend
+cd frontend
+npm install
+cd ..
 
 # 3. Terminal 1: Start backend (use --port 8001 if 8000 is occupied)
 cd backend
@@ -77,18 +109,50 @@ cd frontend
 npm run dev
 ```
 
-Open **http://localhost:5173** in your browser.
+### Windows CMD (Command Prompt)
+> Note: In CMD, use `cd /d` to switch drives and `set` (not `$env:`) for environment variables.
+```bat
+:: Terminal 1 (Backend)
+cd /d D:\ai-auto-gauss-DFT\backend
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 
-### Single-Port Production Build
-
-```bash
-npm run build --prefix frontend            # outputs frontend/dist
-cd backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-# FastAPI serves the built SPA directly at http://localhost:8000
+:: Terminal 2 (Frontend)
+cd /d D:\ai-auto-gauss-DFT\frontend
+set VITE_API_TARGET=http://127.0.0.1:8001
+npm run dev -- --port 5173 --strictPort
 ```
 
-> **Note**: Without an API key or Gaussian/Multiwfn configured, the app runs in **Mock mode** so you can explore the entire interface immediately.
+### Linux / macOS / WSL2 (or Conda)
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+(cd frontend && npm install)
+./dev.sh
+```
+> **Conda alternative** (useful if you prefer installing `rdkit` via conda-forge):
+> ```bash
+> conda create -n aagd python=3.12 rdkit -c conda-forge -y
+> conda activate aagd
+> pip install -r backend/requirements.txt
+> (cd frontend && npm install)
+> ```
+
+### Single-Port Production Build
+```bash
+(cd frontend && npm run build)             # outputs frontend/dist
+cd backend
+../.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+# On Windows use ..\.venv\Scripts\python.exe; open http://localhost:8000
+```
+
+> **Note**: Without an API key or external QC tools configured, the app runs in **Mock mode** so you can explore the full interface immediately.
+
+### Setup Troubleshooting (FAQ)
+- **Windows opens Microsoft Store when running `python`**: Install Python 3.11–3.13 from [python.org](https://www.python.org/downloads/) with `Add Python to PATH` checked (`setup.bat` automatically skips the Windows Store stub and tries `python` / `py -3`).
+- **`python3 -m venv` fails on Debian/Ubuntu**: Run `sudo apt update && sudo apt install -y python3-venv`.
+- **Slow pip / npm downloads**: Run `setup.bat --cn` (Windows) or `bash setup.sh --cn` (Linux/macOS/WSL2).
+- **Port already in use**: Use `start.bat` or `./dev.sh` for automatic free-port selection, or pass matching `--port` and `VITE_API_TARGET` manually.
 
 ---
 
@@ -170,10 +234,10 @@ ai-auto-gauss-DFT/
 │   │   ├── molecules_store.py   Atomic molecule JSON store (path-traversal safe)
 │   │   ├── jobs_store.py        Thread-safe SQLite WAL job ledger
 │   │   ├── security.py          Directory sandbox + secret masking
-│   │   ├── routers/             system / models / chat / molecules / descriptors / gjf / jobs / visualize
-│   │   ├── chemistry/           importer / name_resolver / descriptors / gaussian_parser / gjf_writer / method_recommender / basis_sets / plot_recipes / knowledge
+│   │   ├── routers/             system / models / chat / molecules / descriptors / host_guest / spectra / gjf / jobs / visualize
+│   │   ├── chemistry/           importer / name_resolver / descriptors / gaussian_parser / spectra / host_guest / gjf_writer / method_recommender / basis_sets / plot_recipes / knowledge
 │   │   ├── ai/                  provider / openai / anthropic / mock / router / prompts / web_search
-│   │   └── exec/                local_runner / ssh_runner / multiwfn_runner / vmd_runner / wsl
+│   │   └── exec/                local_runner / ssh_runner / xtb_runner / multiwfn_runner / vmd_runner / wsl
 │   └── tests/                   pytest unit & API integration tests
 ├── frontend/                    React + Vite + TypeScript + 3Dmol.js + Zustand + Ketcher
 │   └── src/
@@ -181,9 +245,10 @@ ai-auto-gauss-DFT/
 │       ├── store.ts             Zustand state store
 │       ├── types.ts             TypeScript interfaces
 │       ├── api/client.ts        REST / SSE / blob download client
-│       └── components/          Modeling / MoleculeEditor / Chat / Jobs / Descriptors / Plot / Settings
-├── data/                        Uploads / job dirs / plots / app.db / settings.json (gitignored)
-└── dev.sh                       Linux/macOS/WSL2 one-command launcher
+│       └── components/          Modeling / MoleculeEditor / Chat / Jobs / HostGuest / Spectra / Descriptors / Plot / Settings
+├── data/                        Uploads / job dirs / host-guest / plots / app.db / settings.json (gitignored)
+├── setup.bat / start.bat        Windows one-click auto-setup & launcher
+└── setup.sh / dev.sh            Linux / macOS / WSL2 one-click auto-setup & launcher
 ```
 
 ---
@@ -216,8 +281,11 @@ npx tsc --noEmit && npm run build
 - [x] 2D/3D bi-directionally synced editor (Ketcher + functional group shortcuts) & CAS import
 - [x] Molecular descriptor extraction (RDKit 2D/3D + Gaussian DFT parser + batch QSAR/ML CSV/JSON export)
 - [x] Bilingual **`中文 | EN`** UI switcher & unified Windows / WSL2 / Linux runner support
+- [x] Host-guest multi-conformer generator & xTB batch screening (with enantiomer $\Delta\Delta E$ comparison)
+- [x] UV-Vis / Fluorescence / CD (ECD) / CPL spectra parser, Origin-style plotting & spectrum `.gjf` advisor
+- [x] Cross-platform one-click auto-setup & launch scripts (`setup.bat` / `start.bat` / `setup.sh` / `dev.sh`)
 - [ ] SLURM / PBS queue integration
-- [ ] Parametric scans, IRC auto-chaining, and NMR / UV-Vis spectrum plotting
+- [ ] Parametric scans, IRC auto-chaining, and NMR spectrum plotting
 
 ## License
 
