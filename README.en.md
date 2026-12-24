@@ -4,10 +4,6 @@
 
 An AI-conversation-driven web platform for the full Gaussian quantum-chemistry and cheminformatics workflow: **molecular modeling → 2D/3D editing → `.gjf` generation → job submission (local / SSH) → host-guest xTB screening → optical/chiroptical spectra (UV-Vis / Fluorescence / CD / CPL) → molecular descriptor extraction (RDKit + DFT) → wavefunction plotting (Multiwfn / VMD)**. Includes a one-click **`中文 | EN`** UI switcher and hot-swappable AI providers.
 
-<p align="center">
-  <img src="docs/demo.gif" alt="ai-auto-gauss-DFT Interactive Demo" width="800" />
-</p>
-
 ---
 
 ## Features

@@ -4,10 +4,6 @@
 
 AI 对话驱动的 Gaussian 量化计算与分子信息学全流程 Web 平台：**分子建模 → 2D/3D 编辑 → 生成 `.gjf` → 提交任务（本地 / SSH）→ 主客体 xTB 筛选 → 光谱分析（UV-Vis / 荧光 / CD / CPL）→ 分子描述符提取（RDKit + DFT）→ 结果作图（Multiwfn / VMD）**。支持顶栏一键切换 **中文 / EN** 界面，并在网页内自由切换主流 AI 模型与自定义 API。
 
-<p align="center">
-  <img src="docs/demo.gif" alt="ai-auto-gauss-DFT 功能演示" width="800" />
-</p>
-
 ---
 
 ## 功能概览
